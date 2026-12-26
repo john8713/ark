@@ -20,6 +20,7 @@
 | 방어(맞는 순간 누르면 받아치기) | I, V | LB, LT |
 | 신체 강화 | U, B | RB, RT |
 | 회복약 | Q, R | Back |
+| 퀘스트 창 | T, O | 메뉴에서 선택 |
 | 메뉴 | Esc, M | Start |
 | 전체 화면 | F | |
 
@@ -33,6 +34,7 @@
 - `assets/bg` 원경, 벽, 소품, 16×16 바닥 타일(`tiles.png`)
 - `assets/ui` 창, 버튼, 체력바, 아이콘 16×16, 글꼴 이미지
 - `assets/face` 대화 인물 일러스트(표정 7종)
+- `js/quests.js` 퀘스트 목록·보상, 퀘스트 창, 자유 행동 구간
 - `js/story1~3.js` 대사와 연출, `js/actors.js` 전투 수치, `js/stats.js` 능력치와 숙련도
 
 ## 글꼴

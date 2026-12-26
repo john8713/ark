@@ -3,17 +3,17 @@ async function startGame() {
   const id = ++RUN; G.mode = 'game'; G.scene = null; AU.play(null); G.fade = 1;
   try {
     for (; H.ch < CHAPTERS.length; H.ch++, H.sc = 0) {
-      const c = CHAPTERS[H.ch]; if (H.sc === 0) { H.best = Math.max(H.best, H.ch); const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(H.ch + 1, c.name, c.part); }
-      for (; H.sc < c.scenes.length; H.sc++) { saveGame(); G.skip = false; endTalk(); G.usedDragon = 0; await c.scenes[H.sc](); chk(id); endTalk(); if (G.fade < 1) await fade(1, 350); }
+      const c = CHAPTERS[H.ch]; if (H.sc === 0) { H.best = Math.max(H.best, H.ch); for (const k in H.q) if (H.q[k].s === 1 || H.q[k].s === 2) H.q[k].s = 4; const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(H.ch + 1, c.name, c.part); }
+      for (; H.sc < c.scenes.length; H.sc++) { saveGame(); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; await c.scenes[H.sc](); chk(id); endTalk(); if (G.fade < 1) await fade(1, 350); }
     }
     H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = 1; saveGame(); await ending();
   } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); toTitle(); } }
 }
-async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('두 번째 이야기, 여기서 멈춘다.', 3400); await caption('모래시계의 시간으로 이어진다.', 3400); toTitle(); }
+async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('두 번째 이야기는 여기까지다.', 3400); await caption('다음 이야기, ‘모래시계의 시간’으로 이어진다.', 3400); toTitle(); }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 function update(dt) {
   G.t += dt; pollPad(); if (G.mode === 'title') { titleTick(dt); return; }
-  if (MENU.on) { menuTick(); return; } if (hit('menu')) { openMenu(); return; }
+  if (MENU.on) { menuTick(); return; } if (hit('menu')) { openMenu(); return; } if (hit('quest')) { openMenu(2); return; }
   if (G.stop > 0) { G.stop -= dt; return; } if (G.shakeT > 0) { G.shakeT -= dt; if (G.shakeT <= 0) G.shake = 0; } if (G.flashT > 0) G.flashT -= dt;
   if (G.busyTalk && G.controls) G.controls = false; const slow = G.slow || 1; const d = dt * slow;
   for (const a of G.actors) a.tick(d); G.actors = G.actors.filter(a => !a.gone); for (const f of G.fx) f.t += d; G.fx = G.fx.filter(f => f.t < f.life); camUpdate(dt); runWaits(dt);

@@ -74,7 +74,7 @@ function nine(g, n, x, y, w, h) {
 // ───────── 입력: 120ms 버퍼 ─────────
 const BUF = 120;
 const inp = { down: {}, at: {}, tap: null, taps: [], ptr: new Map() };
-const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'heavy', KeyX: 'heavy', Space: 'jump', KeyL: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyI: 'guard', KeyV: 'guard', KeyU: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'item', Escape: 'menu', KeyM: 'menu', Tab: 'menu', Enter: 'ok' };
+const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'heavy', KeyX: 'heavy', Space: 'jump', KeyL: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyI: 'guard', KeyV: 'guard', KeyU: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'item', Escape: 'menu', KeyM: 'menu', Tab: 'menu', KeyT: 'quest', KeyO: 'quest', Enter: 'ok' };
 function press(a) { if (!inp.down[a]) { inp.at[a] = performance.now(); } inp.down[a] = 1; }
 function release(a) { inp.down[a] = 0; }
 function hit(a, w = BUF) { if (inp.at[a] && performance.now() - inp.at[a] < w) { inp.at[a] = 0; return true; } return false; }
@@ -90,7 +90,7 @@ function layoutTouch() {
   view.pad = { x: wide >= 100 ? Math.max(4, (wide - 96) >> 1) : 4, y: by - 100, r: 48 };
   const add = (n, x, y, z) => TB.push({ n, x: x | 0, y: y | 0, z });
   add('atk', rx - 58, by - 58, 52); add('heavy', rx - 104, by - 44, 40); add('dodge', rx - 50, by - 104, 40); add('guard', rx - 96, by - 90, 40);
-  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28);
+  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28); add('quest', R - 66, 6, 28);
 }
 function toArt(cx, cy) { let x = cx, y = cy; if (view.rot) { x = cy; y = innerWidth - cx; } return [x * view.dpr / view.k, y * view.dpr / view.k]; }
 function ptrUpdate() {
@@ -99,7 +99,7 @@ function ptrUpdate() {
     if (p.role === 'pad') { const dx = p.x - (view.pad.x + 48), dy = p.y - (view.pad.y + 48), d = Math.hypot(dx, dy); if (d > 9) { if (Math.abs(dx) > d * .38) want[dx < 0 ? 'left' : 'right'] = 1; if (Math.abs(dy) > d * .38) want[dy < 0 ? 'up' : 'down'] = 1; } }
     else if (p.role) want[p.role] = 1;
   }
-  for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'item', 'menu']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
+  for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'item', 'menu', 'quest']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
 }
 function pd(e) {
   e.preventDefault(); wake(); if (e.pointerType === 'touch') { if (!view.touch) { view.touch = true; resize(); } view.keys = 0; }
@@ -107,7 +107,7 @@ function pd(e) {
   if (view.touch && G.controls && !view.keys) {
     for (const b of TB) if (Math.hypot(x - b.x - b.z / 2, y - b.y - b.z / 2) < b.z / 2 + 4) { p.role = b.n; break; }
     if (!p.role && x < view.pad.x + 124 && y > view.pad.y - 34) p.role = 'pad';
-  } else if (view.touch) { const b = TB.find(b => b.n === 'menu'); if (Math.hypot(x - b.x - 14, y - b.y - 14) < 18) p.role = 'menu'; }
+  } else if (view.touch) for (const b of TB) if ((b.n === 'menu' || b.n === 'quest') && Math.hypot(x - b.x - 14, y - b.y - 14) < 17) p.role = b.n;
   inp.ptr.set(e.pointerId, p); if (!p.role) inp.taps.push([x - view.gx, y - view.gy]); ptrUpdate();
 }
 cvs.addEventListener('pointerdown', pd); cvs.addEventListener('pointermove', e => { const p = inp.ptr.get(e.pointerId); if (p) { [p.x, p.y] = toArt(e.clientX, e.clientY); ptrUpdate(); } });

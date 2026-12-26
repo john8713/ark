@@ -139,13 +139,13 @@ class Hero extends Actor {
 }
 // ───────── 적 ─────────
 const FOE = {
-  rat: { spr: 'rat', hp: 52, poise: 36, atk: 7, spd: 1.25, reach: 11, wind: 260, act: 120, rec: 420, cd: 480, xp: 3, hr: 6, ht: 10, light: 1, leap: 1, snd: 'squeak' },
-  wolf: { spr: 'wolf', hp: 96, poise: 40, atk: 14, spd: 1.55, reach: 26, wind: 380, act: 200, rec: 480, cd: 700, xp: 14, hr: 12, ht: 22, leap: 2.6, snd: 'growl' },
+  rat: { spr: 'rat', hp: 52, poise: 36, atk: 7, spd: 1.25, reach: 11, wind: 260, act: 120, rec: 420, cd: 480, xp: 7, hr: 6, ht: 10, light: 1, leap: 1, snd: 'squeak' },
+  wolf: { spr: 'wolf', hp: 96, poise: 40, atk: 14, spd: 1.55, reach: 26, wind: 380, act: 200, rec: 480, cd: 700, xp: 16, hr: 12, ht: 22, leap: 2.6, snd: 'growl' },
   boar: { spr: 'boar', hp: 1500, atk: 24, spd: .95, reach: 100, wind: 620, act: 620, rec: 820, cd: 650, xp: 44, hr: 15, ht: 24, charge: 3.6, hv: 1, poise: 60, snd: 'growl' },
   ape: { spr: 'ape', hp: 2200, atk: 30, spd: 1, reach: 30, wind: 520, act: 130, rec: 720, cd: 520, xp: 80, hr: 14, ht: 38, hv: 1, poise: 90, snd: 'roar' },
   crab: { spr: 'crab', hp: 460, atk: 22, spd: .7, reach: 28, wind: 520, act: 130, rec: 900, cd: 650, xp: 50, hr: 17, ht: 22, mat: 'shell', def: 14, poise: 80, shell: 1 },
-  goblin: { spr: 'goblin', hp: 130, poise: 42, atk: 9, spd: 1.15, reach: 20, wind: 320, act: 110, rec: 460, cd: 560, xp: 9, wpn: 'dagger', mv: 'atk1' },
-  bandit: { spr: 'bandit', hp: 150, atk: 11, spd: 1.05, reach: 24, wind: 380, act: 110, rec: 480, cd: 620, xp: 12, wpn: 'iron', mv: 'atk1', poise: 48 },
+  goblin: { spr: 'goblin', hp: 130, poise: 42, atk: 9, spd: 1.15, reach: 20, wind: 320, act: 110, rec: 460, cd: 560, xp: 14, wpn: 'dagger', mv: 'atk1' },
+  bandit: { spr: 'bandit', hp: 150, atk: 11, spd: 1.05, reach: 24, wind: 380, act: 110, rec: 480, cd: 620, xp: 17, wpn: 'iron', mv: 'atk1', poise: 48 },
   bandit2: { spr: 'bandit2', hp: 300, atk: 17, spd: .95, reach: 26, wind: 480, act: 120, rec: 560, cd: 620, xp: 34, wpn: 'club', mv: 'heavy', hv: 1, poise: 50 },
   dummy: { spr: 'dummy', hp: 60, atk: 0, spd: 0, reach: 0, xp: 2, mat: 'wood', idle: 1, poise: 999 },
   duel: { spr: 'fighter', hp: 900, atk: 19, spd: 1.25, reach: 27, wind: 320, act: 110, rec: 420, cd: 430, xp: 60, wpn: 'iron', combo: ['atk1', 'atk2'], guard: .28, poise: 60 }
@@ -162,7 +162,7 @@ class Foe extends Actor {
     if (this.hp <= 0) return this.die(p, o); if (this.idle) { this.set('hurt', 1); this.s = 'hurt'; this.tm = 160; return; }
     if (this.s === 'stag') return; if (P && !o.hv && (this.s === 'wind' || this.s === 'act')) return; if (!P || this.po > P || o.hv) { this.po = 0; this.s = 'hurt'; this.tm = o.hv ? 420 : 240; this.set('hurt', 1); this.trail = false; if (o.hv && !P) { this.vy = 2; this.y = .1; } } else if (this.s === 'idle') this.cdT = Math.min(this.cdT, 300);
   }
-  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) gainXp(this.xp); this.onDie?.(this); }
+  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) { const n = killXp(this); addFx('num', this.x, this.z, (this.mon ? Math.min(50, this.ht || 24) : 40) + 12, { s: '경험치 +' + n, c: 'y', life: 1200 }); gainXp(n, 'kill'); } questKill(this.qk || this.k); this.onDie?.(this); }
   tick(dt) {
     this.at += dt; this.flash -= dt; this.tm -= dt; const k = dt / 16.7, P = G.player; this.fix = null; if (this.goto) { this.stepTo(dt); return; }
     if (Math.abs(this.kx) > .05) { this.push(this.kx * k, 0); this.kx *= Math.pow(.86, k); } if (this.y > 0 || this.vy > 0) { this.y += this.vy * k; this.vy -= .26 * k; if (this.y <= 0) { this.y = 0; this.vy = 0; } }
@@ -220,3 +220,10 @@ const BR = {
   chat: () => { let t = rnd(0, 1500); return function (dt) { t -= dt; if (t < 0) { t = rnd(1500, 4200); if (Math.random() < .5) { this.set('point'); setTimeout(() => this.anim === 'point' && this.set('stand'), 500); } } }; },
   sweep: () => { let t = 0; return function (dt) { t += dt; this.x += Math.sin(t / 420) * .12; this.set((t / 420 | 0) % 2 ? 'walk' : 'stand'); }; }
 };
+
+// 지도 위의 지점: 문, 게시판, 떨어진 물건
+class Spot extends Actor {
+  constructor(o) { super('spot', o.x, o.z, { ...o, noShadow: 1 }); this.spot = 1; }
+  set() { } tick(dt) { this.at += dt; if (this.kind === 'item' && Math.random() < .012) addFx('spark', this.x + rnd(-5, 5), this.z, 10, { row: 2 }); }
+  draw(g, cx) { const X = Math.round(this.x) - cx - 8, Y = Math.round(this.z); if (this.ic) { if (this.kind === 'item') icon(g, this.ic, X, Y - 15); else icon(g, this.ic, X, Y - 34 + (Math.sin(G.t / 260) * 1.6 | 0)); } if (this.mark && this.mark !== 'dots') icon(g, this.mark, X, Y - 52 + (Math.sin(G.t / 200) * 1.4 | 0)); }
+}

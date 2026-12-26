@@ -67,6 +67,7 @@ function drawWorld() {
   for (const f of G.fx) L.push([f.z + 1, () => f.draw(W, cx)]);
   L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
   if (G.goal && G.goal.x !== undefined && G.controls) { const gx = clamp(G.goal.x - cx, 10, VW - 10), b = Math.sin(G.t / 180) * 2 | 0; if (G.goal.x - cx > VW - 6 || G.goal.x - cx < 6) icon(W, 'right', gx - 8 + b, 176); else icon(W, 'down', gx - 8, (G.goal.z || 178) - 50 + b); }
+  if (G.roam && G.controls) for (const a of G.actors) if ((a.mark === 'bang' || a.mark === 'q_done') && (a.x < cx - 4 || a.x > cx + VW + 4)) { const l = a.x < cx, b = Math.sin(G.t / 200) * 2 | 0; icon(W, a.mark, l ? 4 + b : VW - 20 - b, 136); }
   if (s.ember) for (let i = 0; i < 26; i++) { const t = (G.t / 34 + i * 47) % 260, x = (i * 71 + Math.sin(t / 22 + i) * 14 + 640 - cx * .9) % 330; W.fillStyle = ['#e88860', '#f8dc74', '#cc5444'][i % 3]; W.fillRect(x | 0, 240 - t | 0, 1, i % 4 ? 1 : 2); }
   if (s.snow) for (const f of flakes) { const y = (f.y + G.t * f.v * .06) % 250, x = ((f.x + Math.sin(G.t / 900 + f.s) * 10 - cx * (f.b ? 1 : .7)) % 330 + 330) % 330; W.fillStyle = f.b ? '#f8f4ec' : '#dcdce4'; W.fillRect(x - 5 | 0, y - 5 | 0, f.b ? 2 : 1, f.b ? 2 : 1); }
   W.restore();
