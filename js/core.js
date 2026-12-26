@@ -33,8 +33,10 @@ function img(p) {
   return loading[p] || (loading[p] = new Promise(r => {
     const i = new Image(); let n = 0;
     i.onload = () => { IMG[p] = i; delete loading[p]; r(i); };
-    i.onerror = () => { if (n++ < 3) setTimeout(() => { i.src = 'assets/' + p + '?r=' + n; }, 400 * n); else { delete loading[p]; r(null); } };
-    i.src = 'assets/' + p;
+    const url = 'assets/' + p + '?v=' + (FILEVER[p] || 0);
+    const spare = Object.values(FONTDATA).find(f => f.img === p); // 글자 그림을 못 받으면 예비본
+    i.onerror = () => { if (n++ < 3) setTimeout(() => { i.src = url + '&r=' + n; }, 400 * n); else if (spare && n < 5) i.src = spare.src; else { delete loading[p]; r(null); } };
+    i.src = url;
   }));
 }
 const need = a => Promise.all(a.map(img));
@@ -48,7 +50,7 @@ const FM = {}; for (const s in FONTDATA) { const f = FONTDATA[s], m = new Map();
 const COL = { w: '#f8f4ec', g: '#e4ac3c', y: '#f8dc74', d: '#9490a8', r: '#e88860', b: '#78bce4', k: '#120e1c', n: '#a8b860', br: '#5a3a30' };
 function textW(s, sz = 11) { const { f, m } = FM[sz]; let w = 0; for (const c of s) { const i = m.get(c); w += i === undefined ? 6 : f.adv[i]; } return w; }
 function text(g, s, x, y, col = 'w', sz = 11, al = 0, sh = 1) {
-  const { f, m } = FM[sz], im = IMG['ui/font_' + sz + '.png']; if (!im) return; s = String(s);
+  const { f, m } = FM[sz], im = IMG[f.img]; if (!im) return; s = String(s);
   if (al) x -= al === 1 ? textW(s, sz) >> 1 : textW(s, sz); x = Math.round(x); y = Math.round(y);
   const run = (c0, dx, dy) => { const t = tinted(im, c0); let q = x + dx; for (const c of s) { const i = m.get(c); if (i === undefined) { q += 6; continue; } g.drawImage(t, (i % f.cols) * f.w, (i / f.cols | 0) * f.h, f.w, f.h, q, y + dy, f.w, f.h); q += f.adv[i]; } };
   if (sh) { run(COL.k, 1, 1); run(COL.k, 0, 1); } run(COL[col] || col, 0, 0);

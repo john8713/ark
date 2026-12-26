@@ -41,3 +41,8 @@
 
 글자 이미지는 [Galmuri](https://github.com/quiple/galmuri)(SIL OFL 1.1)로 만들었다. `licenses/` 참고.
 대사를 고쳐 새 글자를 쓰면 `assets/ui/font_*.png`에 그 글자가 있는지 확인해야 한다.
+
+## 업데이트할 때
+
+폴더 안의 내용 전부를 다시 올린다. 글자 그림은 내용이 바뀌면 파일 이름도 바뀌므로 `js` 폴더와 `assets/ui` 폴더는 꼭 같이 올린다.
+GitHub 웹 화면은 한 번에 100개까지만 올라가므로 폴더별로 나눠 올린다.
