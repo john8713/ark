@@ -1,0 +1,80 @@
+'use strict';
+// ───────── 무대: 16×16 타일 바닥 + 원경 + 벽 + 소품 ─────────
+const TK = ['grass', 'forest', 'dirt', 'ash', 'sand', 'snow', 'cobble', 'cobsnow', 'slab', 'dark', 'wood', 'cave', 'ice', 'rug'];
+const FRG = { 'grass/dirt': 0, 'forest/dirt': 1, 'ash/dirt': 2, 'snow/cobsnow': 3, 'grass/cobble': 4, 'sand/grass': 5, 'grass/sand': 6 };
+const GY = 132, ZMIN = 142, ZMAX = 226;
+const path = (a, b) => [a, a + '/' + b, b, b, b, b + '\\' + a, a], all = a => Array(7).fill(a);
+const AMB = { night: '#7a78b8', dusk: '#e8b8a0', cave: '#6a6a94', deep: '#54507c', ice: '#8ca4d8', indoor: '#e8d4bc', dark: '#8c80a0', arena: '#a8a8c4', fire: '#d89888' };
+const SCN = {
+  village: { w: 640, far: 'far_day', wall: 'w_village', g: path('grass', 'dirt'), props: [['well', 238, 152], ['barrel', 130, 144], ['crate', 356, 146], ['sign', 610, 150], ['woodpile', 448, 148], ['bush', 170, 222], ['bush', 540, 224], ['tree', 560, 222]] },
+  yard: { w: 420, far: 'far_day', wall: 'w_yard', g: ['grass', 'grass', 'grass', 'grass', 'grass', 'grass', 'grass'], props: [['oak', 300, 168], ['woodpile', 60, 150], ['bush', 24, 210], ['bush', 396, 218], ['rock', 372, 160]] },
+  city: { w: 800, far: 'far_city', wall: 'w_city', g: all('cobble'), props: [['fountain', 430, 178], ['lamp', 60, 146], ['lamp', 220, 146], ['lamp', 560, 146], ['lamp', 720, 146], ['stall', 150, 160], ['stall', 310, 158], ['orb', 262, 156], ['barrel', 640, 146], ['crate', 656, 148], ['cart', 720, 214]] },
+  citynight: { w: 480, far: 'far_night', wall: 'w_citynight', g: all('cobble'), amb: 'night', props: [['lamp', 60, 146], ['lamp', 220, 146], ['lamp', 380, 146], ['barrel', 300, 146]], light: [[60, 108, 1], [220, 108, 1], [380, 108, 1]] },
+  citysnow: { w: 800, far: 'far_snow', wall: 'w_citysnow', g: ['snow', 'snow/cobsnow', 'cobsnow', 'cobsnow', 'cobsnow', 'cobsnow\\snow', 'snow'], snow: 1, step: 'snow', props: [['lamp', 60, 146], ['lamp', 240, 146], ['lamp', 420, 146], ['lamp', 600, 146], ['lamp', 760, 146], ['barrel', 150, 146], ['crate', 520, 148]] },
+  alley: { w: 320, wall: 'w_alley', g: all('dark'), amb: 'dark', step: 'cobble', props: [['barrel', 40, 146], ['crate', 60, 148], ['crate', 262, 146], ['barrel', 284, 150], ['crate', 292, 214]] },
+  gate: { w: 480, far: 'far_mount', wall: 'w_gate', g: all('cobble'), props: [['cart', 60, 170], ['carr', 410, 168], ['crate', 120, 146], ['barrel', 340, 146]] },
+  acad: { w: 480, far: 'far_city', wall: 'w_acadgate', g: path('grass', 'cobble').map(x => x.replace('cobble\\grass', 'cobble')), props: [['lamp', 176, 148], ['lamp', 304, 148], ['tree', 40, 222], ['tree', 446, 224]] },
+  campus: { w: 640, far: 'far_city', wall: 'w_campus', g: path('grass', 'cobble').map(x => x.replace('cobble\\grass', 'cobble')), props: [['tree', 180, 148], ['tree', 460, 148], ['fountain', 320, 186], ['bush', 60, 220], ['bush', 580, 222]] },
+  train: { w: 640, far: 'far_city', wall: 'w_train', g: ['dirt', 'dirt', 'sand', 'sand', 'sand', 'dirt', 'dirt'], step: 'sand', props: [['rack', 150, 148], ['rack', 390, 148], ['barrel', 340, 146]] },
+  hall: { w: 480, wall: 'w_hall', g: ['wood', 'wood', 'rug', 'rug', 'rug', 'wood', 'wood'], amb: 'indoor', step: 'rug', props: [['desk', 240, 156]] },
+  office: { w: 320, wall: 'w_office', g: ['wood', 'rug', 'rug', 'rug', 'rug', 'wood', 'wood'], step: 'rug', props: [['desk', 200, 168], ['chair', 226, 162], ['chair', 130, 176]] },
+  tavern: { w: 320, wall: 'w_tavern', g: all('wood'), amb: 'indoor', props: [['tablef', 170, 178], ['chair', 142, 180], ['chair', 200, 180], ['table', 60, 160], ['chair', 34, 162], ['table', 270, 214], ['barrel', 300, 148], ['barrel', 284, 146]], light: [[69, 60, 1], [249, 60, 1]] },
+  mountain: { w: 480, far: 'far_mount', wall: 'w_mount', g: path('grass', 'dirt'), props: [['rock', 90, 160], ['pine', 30, 220], ['pine', 440, 222], ['rock', 400, 214], ['bush', 330, 150]] },
+  wood: { w: 960, far: 'far_mount', wall: 'w_wood', g: path('forest', 'dirt'), props: [['rock', 140, 152], ['pine', 260, 224], ['pine', 520, 222], ['rock', 620, 218], ['bush', 420, 148], ['pine', 760, 226], ['crate', 880, 150]] },
+  woodnight: { w: 480, far: 'far_woodnight', wall: 'w_woodnight', g: all('forest'), amb: 'night', props: [['campfire', 240, 182], ['pinenight', 60, 222], ['pinenight', 420, 224], ['rock', 180, 156]], light: [[240, 172, 1.4]] },
+  cave: { w: 480, far: 'far_cave', wall: 'w_cave', g: all('cave'), amb: 'cave', props: [['campfire', 200, 180], ['rockc', 60, 150], ['rockc', 420, 156], ['rockc', 110, 220]], light: [[200, 170, 1.5]] },
+  icecave: { w: 640, far: 'far_ice', wall: 'w_icecave', g: all('ice'), amb: 'ice', step: 'cave', props: [['crystal', 90, 152], ['crystal', 250, 146], ['crystal', 60, 222], ['crystal', 590, 220]], light: [[90, 130, .8], [250, 126, .8], [590, 200, .8]] },
+  burn: { w: 640, far: 'far_fire', wall: 'w_burn', g: path('ash', 'dirt'), amb: 'fire', step: 'ash', ember: 1, props: [['fire', 90, 140], ['fire', 280, 138], ['fire', 412, 138], ['fire', 200, 214], ['rubble', 150, 156], ['rubble', 340, 152], ['rubble', 520, 218], ['rubble', 470, 150]], light: [[90, 116, 1.1], [280, 114, 1.1], [412, 114, 1.1], [200, 196, 1]] },
+  guild: { w: 480, wall: 'w_guild', g: all('wood'), amb: 'indoor', props: [['table', 60, 200], ['chair', 34, 202], ['chair', 88, 202], ['tablef', 410, 196], ['chair', 384, 198], ['chair', 438, 198], ['barrel', 352, 146]], light: [[380, 58, 1], [430, 58, 1]] },
+  workshop: { w: 320, wall: 'w_workshop', g: all('wood'), amb: 'indoor', props: [['bench', 170, 162], ['bench', 90, 206], ['crate', 292, 148], ['orb', 124, 150], ['barrel', 30, 150]], light: [[107, 60, 1], [124, 138, .8]] },
+  dorm: { w: 320, wall: 'w_dorm', g: all('wood'), props: [['bed', 70, 158], ['desk', 200, 156], ['chair', 200, 172]] },
+  ward: { w: 320, wall: 'w_ward', g: all('slab'), step: 'slab', props: [['bed', 120, 168], ['table', 180, 164], ['chair', 84, 172]] },
+  tea: { w: 320, wall: 'w_tea', g: ['wood', 'rug', 'rug', 'rug', 'rug', 'wood', 'wood'], step: 'rug', props: [['teatable', 160, 178], ['chair', 130, 178], ['chair', 192, 178], ['teatable', 50, 210], ['teatable', 276, 156]] },
+  smith: { w: 320, wall: 'w_smith', g: all('slab'), amb: 'indoor', step: 'slab', props: [['anvil', 180, 158], ['rack', 60, 150], ['rack', 110, 148], ['barrel', 296, 148], ['azure', 286, 172], ['crate', 304, 178]], light: [[235, 112, 1.4]] },
+  isle: { w: 960, far: 'far_sea', wall: 'w_isle', g: path('grass', 'dirt'), props: [['rock', 200, 154], ['tree', 330, 224], ['rock', 480, 216], ['tree', 700, 224], ['bush', 600, 150], ['rock', 820, 156]] },
+  beach: { w: 480, far: 'far_sea', g: ['sand', 'sand', 'sand', 'sand', 'sand', 'sand/grass', 'grass'], step: 'sand', props: [['ship', 90, 140], ['crate', 210, 150], ['barrel', 230, 148], ['crate', 224, 160], ['rock', 440, 160], ['bush', 330, 224]] },
+  deepcave: { w: 640, far: 'far_cave', wall: 'w_deepcave', g: all('cave'), amb: 'deep', props: [['rockc', 80, 150], ['rockc', 200, 220], ['rockc', 560, 152]], light: [] },
+  store: { w: 320, wall: 'w_store', g: all('wood'), amb: 'dark', props: [['desk', 110, 162], ['crate', 30, 160], ['barrel', 280, 150]], light: [[110, 140, 1]] },
+  arena: { w: 480, wall: 'w_arena', g: all('slab'), amb: 'arena', step: 'slab', props: [], light: [[29, 62, .9], [149, 62, .9], [329, 62, .9], [449, 62, .9]] },
+  ratalley: { w: 320, wall: 'w_ratalley', g: all('dark'), amb: 'dark', step: 'cobble', props: [['crate', 40, 156], ['crate', 280, 152], ['barrel', 296, 208], ['crate', 24, 214]] }
+};
+const PIL = { props: [['pillar', 90, 164], ['pillar', 200, 206], ['pillar', 300, 162], ['pillar', 400, 208], ['rockc', 250, 224], ['rockc', 150, 150]] };
+async function setScene(id, o = {}) {
+  const s = SCN[id]; const files = ['bg/tiles.png']; if (s.far) files.push('bg/' + s.far + '.png'); if (s.wall) files.push('bg/' + s.wall + '.png');
+  const props = [...s.props, ...(o.props || [])].filter(p => !(o.hide || []).includes(p[0])); for (const p of props) files.push('bg/p_' + p[0] + '.png'); await need(files);
+  const T = IMG['bg/tiles.png'], w = s.w, [c, g] = mk(w, 176); let seed = id.length * 7 + 3; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let j = 0; j < 11; j++) for (let i = 0; i < w / 16; i++) {
+    let k = s.g[Math.min(6, j)], row, v; if (k.includes('/')) { row = TK.length + FRG[k]; v = R() * 4 | 0; } else if (k.includes('\\')) { const [b, a] = k.split('\\'); row = TK.length + FRG[a + '/' + b]; v = 4 + (R() * 4 | 0); }
+    else { row = TK.indexOf(k); v = R() < .72 ? R() * 3 | 0 : R() * 6 | 0; if (/cobble|cobsnow/.test(k)) v = (j % 2) + (R() < .1 ? 4 : R() < .5 ? 2 : 0); if (/slab|dark/.test(k)) v = R() < .08 && k === 'slab' ? 5 : (i + j) % 2; if (k === 'wood') v = (i * 2 + j) % 6; if (k === 'rug') v = 0; if (v > 5) v = 5; }
+    g.drawImage(T, v * 16, row * 16, 16, 16, i * 16, j * 16, 16, 16);
+    if (k === 'rug' && j < 7 && s.g[j - 1] !== 'rug') g.drawImage(T, 96, row * 16, 16, 2, i * 16, j * 16, 16, 2); if (k === 'rug' && j < 6 && s.g[j + 1] !== 'rug') g.drawImage(T, 112, row * 16 + 14, 16, 2, i * 16, j * 16 + 14, 16, 2);
+  }
+  G.scene = { id, ...s, ground: c, amb: o.amb !== undefined ? o.amb : s.amb, snow: o.snow ?? s.snow }; G.props = props.map(([n, x, z]) => ({ n, x, z, d: PROPDATA[n] })); G.actors = []; G.fx = []; G.player = null; G.boss = null; G.bossUI = null; G.timer = null; G.cam = { x: 0, tx: null, zoom: 1 }; G.goal = null; G.bounds = null; G.hint = null; G.stopAI = false; G.gray = 0; G.noHud = 0; G.slow = 1; G.noCombo = 0; G.count = null; G.gauge = null; G.caption = null; G.targets = null;
+}
+function ground(x, z) { const s = G.scene; if (s.step) return s.step; const k = s.g[clamp((z - GY) / 16 | 0, 0, 6)]; return k.split(/[\/\\]/)[k.includes('\\') ? 0 : k.includes('/') ? 1 : 0]; }
+function solid(x, z, r = 5) { for (const p of G.props) if (p.d.sol && Math.abs(x - p.x) < p.d.sol + r && Math.abs(z - p.z + 2) < 6) return p; return null; }
+const flakes = Array.from({ length: 46 }, () => ({ x: rnd(0, 340), y: rnd(0, 250), v: rnd(.25, .7), s: rnd(0, 6), b: Math.random() < .3 }));
+function drawWorld() {
+  const s = G.scene; W.fillStyle = '#120e1c'; W.fillRect(0, 0, VW, VH); if (!s) return; const cx = Math.round(G.cam.x);
+  const sx = G.shakeT > 0 && opt.shake ? Math.round(rnd(-G.shake, G.shake)) : 0, sy = G.shakeT > 0 && opt.shake ? Math.round(rnd(-G.shake, G.shake)) : 0;
+  W.save(); const oy = G.cam.oy = Math.round(G.cam.oyf || 0); W.translate(sx, sy - oy);
+  if (s.far) { const f = IMG['bg/' + s.far + '.png'], o = Math.round(cx * .28) % 480; W.drawImage(f, -o, 0); if (480 - o < VW) W.drawImage(f, 480 - o, 0); }
+  if (s.wall) { const f = IMG['bg/' + s.wall + '.png']; for (let x = -cx % f.width; x < VW; x += f.width) W.drawImage(f, x, 0); }
+  W.drawImage(s.ground, -cx, GY);
+  const sh = IMG['fx/shadow.png']; const L = [];
+  for (const p of G.props) if (p.x - cx > -160 && p.x - cx < VW + 160) L.push([p.z, () => { const im = IMG['bg/p_' + p.n + '.png'], d = p.d; if (im) W.drawImage(im, d.n > 1 ? ((G.t / 130 | 0) % d.n) * d.w : 0, 0, d.w, d.h, Math.round(p.x - d.w / 2) - cx, Math.round(p.z - d.ay), d.w, d.h); }]);
+  for (const a of G.actors) { if (a.hide) continue; const sw = a.sw || 24; if (!a.noShadow) { const q = Math.max(8, sw - Math.min(12, a.y / 6 | 0)); W.globalAlpha = .45; W.drawImage(sh, 0, 0, 32, 10, Math.round(a.x - q / 2) - cx, Math.round(a.z - q * .16) - 1, q, Math.max(3, q * .3 | 0)); W.globalAlpha = 1; } L.push([a.z + (a.zo || 0), () => a.draw(W, cx)]); }
+  for (const f of G.fx) L.push([f.z + 1, () => f.draw(W, cx)]);
+  L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
+  if (G.goal && G.goal.x !== undefined && G.controls) { const gx = clamp(G.goal.x - cx, 10, VW - 10), b = Math.sin(G.t / 180) * 2 | 0; if (G.goal.x - cx > VW - 6 || G.goal.x - cx < 6) icon(W, 'right', gx - 8 + b, 176); else icon(W, 'down', gx - 8, (G.goal.z || 178) - 50 + b); }
+  if (s.ember) for (let i = 0; i < 26; i++) { const t = (G.t / 34 + i * 47) % 260, x = (i * 71 + Math.sin(t / 22 + i) * 14 + 640 - cx * .9) % 330; W.fillStyle = ['#e88860', '#f8dc74', '#cc5444'][i % 3]; W.fillRect(x | 0, 240 - t | 0, 1, i % 4 ? 1 : 2); }
+  if (s.snow) for (const f of flakes) { const y = (f.y + G.t * f.v * .06) % 250, x = ((f.x + Math.sin(G.t / 900 + f.s) * 10 - cx * (f.b ? 1 : .7)) % 330 + 330) % 330; W.fillStyle = f.b ? '#f8f4ec' : '#dcdce4'; W.fillRect(x - 5 | 0, y - 5 | 0, f.b ? 2 : 1, f.b ? 2 : 1); }
+  W.restore();
+  const amb = AMB[s.amb] || s.amb;
+  if (amb) { LIT.globalCompositeOperation = 'source-over'; LIT.fillStyle = amb; LIT.fillRect(0, 0, VW, VH); LIT.globalCompositeOperation = 'lighten'; const lt = IMG['fx/light.png']; const put = (x, y, k) => { const q = k * (1 + ((G.t / 160 | 0) % 2) * .04), w = 96 * q * 1.5 | 0, h = 64 * q * 1.5 | 0; LIT.drawImage(lt, Math.round(x - cx - w / 2), Math.round(y - G.cam.oy - h / 2), w, h); }; for (const l of s.light || []) put(...l); for (const a of G.actors) if (a.lamp) put(a.x, a.z - 14, a.lamp); W.globalCompositeOperation = 'multiply'; W.drawImage(litC, 0, 0); W.globalCompositeOperation = 'source-over'; }
+}
+function camUpdate(dt) {
+  const s = G.scene; if (!s) return; const ot = DLG.on ? 58 : 0; G.cam.oyf = G.cam.oyf || 0; G.cam.oyf += (ot - G.cam.oyf) * Math.min(1, dt * .012); if (Math.abs(ot - G.cam.oyf) < .6) G.cam.oyf = ot; let t = G.cam.x; if (G.cam.tx !== null && G.cam.tx !== undefined) t = (typeof G.cam.tx === 'object' ? G.cam.tx.x : G.cam.tx) - VW / 2; else if (G.player) t = G.player.x + G.player.face * 22 - VW / 2;
+  let a = 0, b = s.w - VW; if (G.bounds) { a = clamp(G.bounds[0], 0, b); b = clamp(G.bounds[1] - VW, a, b); } t = clamp(t, a, b); G.cam.x += (t - G.cam.x) * Math.min(1, dt * (G.cam.sp || .0055)); if (Math.abs(t - G.cam.x) < .4) G.cam.x = t;
+}
+const snapCam = () => { for (let i = 0; i < 60; i++) camUpdate(100); };

@@ -1,0 +1,41 @@
+# 아크 레이든 — 기억되지 않는 이름
+
+소설 『기억되지 않는 이름 : 아크 레이든 연대기』 1장~17장(PDF 388쪽까지)을 옮긴 2D 벨트스크롤 액션 RPG.
+
+## 올리는 법
+
+1. GitHub에 새 저장소를 만들고 이 폴더 **안의 내용 전부**를 저장소 맨 위에 올린다. (`index.html`과 `wrangler.jsonc`가 맨 위에 보여야 한다)
+2. Cloudflare → Workers & Pages → Create → 저장소 연결. 빌드 명령은 비워 두고, 배포 명령은 기본값 `npx wrangler deploy` 그대로 둔다. 프로젝트 이름은 `ark-raiden`.
+3. GitHub 링크로도 하려면 저장소 Settings → Pages → Branch를 `main` / `(root)`로 고른다.
+
+## 조작
+
+| | 키보드 | 게임패드 |
+|---|---|---|
+| 이동 | 방향키 / WASD | 왼쪽 스틱 |
+| 공격·말하기 | J, Z | X |
+| 상단베기(누르고 있으면 강해짐) | K, X | Y |
+| 회피 | L, C, Shift | B |
+| 점프 | Space | A |
+| 방어(맞는 순간 누르면 받아치기) | I, V | LB, LT |
+| 신체 강화 | U, B | RB, RT |
+| 회복약 | Q, R | Back |
+| 메뉴 | Esc, M | Start |
+| 전체 화면 | F | |
+
+휴대폰은 세로로 들어도 항상 가로 화면으로 나온다.
+
+## 폴더
+
+- `assets/char` 인물 32×32(어린이 24×24), 무기는 `w_*.png` 별도 레이어
+- `assets/mon` 마물 16×16 / 48×48 / 대형 96×96 이상
+- `assets/fx` 검격(64×64), 타격, 먼지, 그림자, 빛
+- `assets/bg` 원경, 벽, 소품, 16×16 바닥 타일(`tiles.png`)
+- `assets/ui` 창, 버튼, 체력바, 아이콘 16×16, 글꼴 이미지
+- `assets/face` 대화 인물 일러스트(표정 7종)
+- `js/story1~3.js` 대사와 연출, `js/actors.js` 전투 수치, `js/stats.js` 능력치와 숙련도
+
+## 글꼴
+
+글자 이미지는 [Galmuri](https://github.com/quiple/galmuri)(SIL OFL 1.1)로 만들었다. `licenses/` 참고.
+대사를 고쳐 새 글자를 쓰면 `assets/ui/font_*.png`에 그 글자가 있는지 확인해야 한다.

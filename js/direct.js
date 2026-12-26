@@ -1,0 +1,102 @@
+'use strict';
+// ───────── 연출: 대사, 카메라, 침묵, 전투 진행 ─────────
+const WHO = { // 이름, 일러스트, 말소리 높이
+  ark: ['아크', null, 420], zen: ['젠', 'zen', 250], lowen: ['로웬', 'lowen', 190], maria: ['마리아', 'maria', 400], rina: ['리나', 'rina', 560], levian: ['레비안', 'levian', 300], arin: ['아린', 'arin', 370], arint: ['아린', 'arint', 400], bernar: ['베르나르', 'bernar', 390], bernar0: ['베르나르', 'bernar0', 410], erian: ['에리안', 'erian', 380], hermann: ['헤르만', 'hermann', 180], edmond: ['에드몬드', 'edmond', 170], cassian: ['카시안', 'cassian', 230], selena: ['셀레나', 'selena', 320], roen: ['로엔', 'roen', 200], mira: ['미라', 'mira', 380], ellie: ['엘리', 'ellie', 600], lisette: ['리제트', 'lisette', 440], kairen: ['카이렌', 'kairen', 260], demon: ['마족', 'demon', 140], smith: ['대장장이', 'smith', 160], captain: ['중대장', 'captain', 240], veteran: ['늙은 백부장', 'veteran', 170], thug: ['덩치 큰 남자', 'thug', 160], thug2: ['흉터 난 남자', 'thug2', 210], clerk: ['접수 담당자', 'clerk', 360], guild: ['접수 직원', 'guild', 400], proctor: ['시험관', 'proctor', 220], old: ['노인', 'old', 170], merchant: ['상인', 'merchant', 200], examiner: ['시험관', 'examiner', 260], soldier: ['병사', 'soldier', 210], officer: ['행정관', 'officer', 230], girl: ['소녀', 'lisette', 440], boy: ['소년', 'kairen', 260], ruru: ['루루', 'lisette', 900], bandit: ['산적', 'bandit', 170], fighter: ['상대 소년', 'fighter', 330], wife: ['여인', 'mira', 380], nobleboy: ['금발 소년', 'erian', 380], villager: ['농부', 'villager', 210], oldwoman: ['마을 할머니', 'woman', 330], farmer: ['농장주', 'villager', 200], student: ['학생', 'student', 340], teacher: ['노교관', 'veteran', 170], tester: ['시험관', 'examiner', 230], keeper: ['가게 주인', 'smith', 190], clerkm: ['직원', 'clerk', 330], stranger: ['낯선 소년', 'bernar0', 410], doctor: ['종업원', 'woman', 370] };
+const ARKF = () => ({ ark8: 'ark8', ark13: 'ark13', ark13v: 'ark13', ark13s: 'ark13s', ark13o: 'ark13s', ark14: 'ark14', ark15: 'ark15', ark16: 'ark16' })[H.body];
+const EXI = { n: 0, smile: 1, angry: 2, sad: 3, shock: 4, close: 5, happy: 6 };
+const CHAPTERS = []; let RUN = 0; class Abort extends Error { }
+const waits = []; const chk = id => { if (id !== RUN) throw new Abort(); };
+function wait(ms) { const id = RUN; if (G.skip) return Promise.resolve().then(() => chk(id)); return new Promise((r, j) => waits.push({ t: ms, r, j, id })); }
+function until(fn) { const id = RUN; return new Promise((r, j) => waits.push({ fn, r, j, id })); }
+function runWaits(dt) { for (let i = waits.length - 1; i >= 0; i--) { const w = waits[i]; if (w.id !== RUN) { waits.splice(i, 1); w.j(new Abort()); continue; } if (w.fn ? w.fn(dt) : ((w.t -= dt) <= 0 || G.skip)) { waits.splice(i, 1); w.r(); } } }
+const DLG = { on: 0, L: null, R: null };
+async function faces(...n) { await need(n.map(x => 'face/' + (WHO[x]?.[1] || (x === 'ark' ? ARKF() : x)) + '.webp')); }
+async function say(who, s, ex = 'n', o = {}) {
+  const id = RUN; if (G.skip) { await 0; chk(id); return; } const w = WHO[who], f = o.face || w[1] || ARKF(); await img('face/' + f + '.webp'); chk(id);
+  const side = o.side || (who === 'ark' ? 'L' : 'R'), slot = { f, ex: EXI[ex] ?? 0, t: DLG[side]?.f === f ? 999 : 0 }; if (DLG[side]?.f === f) slot.t = DLG[side].t; DLG[side] = slot;
+  Object.assign(DLG, { on: 1, name: o.name || w[0], side, lines: wrap(s, 280), n: 0, len: 0, pitch: w[2] * (o.low ? .8 : 1), narr: 0, sp: o.slow ? 62 : 26, done: 0 }); DLG.len = DLG.lines.join('').length; const a = G.actors.find(a => a.id === who) || (who === 'ark' && G.player); DLG.a = a; await adv(id);
+}
+async function nar(s, o = {}) { const id = RUN; if (G.skip) { await 0; chk(id); return; } Object.assign(DLG, { on: 1, name: null, side: null, lines: wrap(s, 280), n: 0, narr: 1, pitch: 0, sp: o.slow ? 60 : 28, done: 0, center: 1 }); DLG.len = DLG.lines.join('').length; await adv(id); }
+async function adv(id) { hit('atk'); hit('ok'); inp.taps.length = 0; let guard = 90; await until(dt => { guard -= dt; if (G.skip) return true; const c = guard < 0 && (hit('atk') || hit('ok') || hit('jump') || inp.taps.length); if (c) { inp.taps.length = 0; if (DLG.n < DLG.len) { DLG.n = DLG.len; return false; } AU.ui('move'); return true; } return false; }); chk(id); DLG.on = 0; }
+function endTalk() { DLG.on = 0; DLG.L = DLG.R = null; }
+async function talk(lines) { G.busyTalk = 1; for (const l of lines) { if (typeof l === 'function') { DLG.on = 0; await l(); } else if (typeof l === 'string') await nar(l); else await say(...l); } endTalk(); G.busyTalk = 0; }
+async function fade(to, ms = 450, c) { const id = RUN; if (c) G.fadeC = c; else if (to > 0) G.fadeC = '#120e1c'; const a = G.fade; if (G.skip) { G.fade = to; return; } let t = 0; await until(dt => { t += dt; const p = Math.min(1, t / ms); G.fade = a + (to - a) * (Math.round(p * 8) / 8); return p >= 1; }); G.fade = to; chk(id); }
+function flash(ms = 90, c = '#f8f4ec') { G.flashT = ms; G.flashCol = c; }
+async function card(no, title, part) { const id = RUN; endTalk(); G.fade = 1; G.fadeC = '#120e1c'; if (G.skip) return; G.card = { no, title, part, t: 0 }; AU.play(null); await wait(part ? 3300 : 2700); G.card = null; chk(id); }
+async function caption(s, ms = 2600) { if (G.skip) return; G.caption = { l: wrap(s, 260), t: 0, ms }; await wait(ms); G.caption = null; }
+const act = (id, spr, x, z, o = {}) => { const a = new Actor(spr, x, z, { id, ...o }); if (o.brain) a.brain = o.brain; G.actors.push(a); return a; };
+const hero = (x, z, o = {}) => { const p = new Hero(x, z, o); p.id = 'ark'; G.player = p; G.actors.push(p); return p; };
+const A = id => id === 'ark' ? G.player : G.actors.find(a => a.id === id);
+const PRE = new Set(); // 무대에 올리기 전에 그림을 불러온다
+async function load_(...n) { const f = []; for (const x of n) { if (MONDATA[x]) f.push('mon/' + x + '.png'); else if (CD.meta[x]) f.push(sheet(x)); else if ((WPN[x] && x !== 'none') || /dagger|club|zen|levian|rapier|dual/.test(x)) f.push('char/w_' + x + '.png'); } await need(f); }
+async function cam(x, sp = .0028) { G.cam.tx = x; G.cam.sp = sp; if (G.skip) { snapCam(); return; } const w = G.scene.w; const tx = () => clamp((typeof x === 'object' && x ? x.x : x) - VW / 2, 0, w - VW); await until(() => Math.abs(G.cam.x - tx()) < 2); }
+const camFree = () => { G.cam.tx = null; G.cam.sp = .0055; };
+function zoom(n, a) { G.cam.zoom = n; G.cam.zt = a || null; }
+const move = async (a, x, z, sp, an) => { a = typeof a === 'string' ? A(a) : a; if (!a) return; if (G.skip) { a.x = x; if (z) a.z = z; a.goto = null; await wait(0); return; } const id = RUN; await Promise.race([a.walkTo(x, z, sp, an), until(() => G.skip)]); if (G.skip) { a.x = x; if (z) a.z = z; a.goto = null; } chk(id); };
+const facing = (a, d) => { a = typeof a === 'string' ? A(a) : a; a.face = typeof d === 'number' ? d : sgn((typeof d === 'string' ? A(d) : d).x - a.x); };
+const pose = (a, n, fix = null) => { a = typeof a === 'string' ? A(a) : a; a.set(n, 1); a.fix = fix; a.fixed = fix; a.posed = n !== 'stand' && n !== 'idle'; };
+const mark = async (a, n, ms = 800) => { a = typeof a === 'string' ? A(a) : a; a.mark = n; await wait(ms); a.mark = null; };
+async function swingShow(a, mv = 'atk1', o = {}) { a = typeof a === 'string' ? A(a) : a; a.armed = true; const m = MOVES[mv]; a.set(mv, 1); if (G.skip) { a.set('idle'); a.fix = null; return; } for (let i = 0; i < m.d.length; i++) { a.fix = a.fixed = i; a.trail = i >= m.act[0]; if (i === m.act[0]) AU.swing(o.snd || 'blade'); if (i === m.act[1]) o.hit?.(); await wait(m.d[i] * (o.k || 1)); } a.trail = false; a.fix = a.fixed = null; if (!o.hold) a.set('idle'); }
+const keyName = a => (view.touch && !view.keys) ? ({ atk: '공격 버튼', heavy: '강공격 버튼', dodge: '회피 버튼', jump: '점프 버튼', guard: '방어 버튼', skill: '강화 버튼', item: '물약 버튼', move: '방향 버튼', talk: '말풍선 버튼' })[a] : ({ atk: 'J', heavy: 'K', dodge: 'L', jump: 'Space', guard: 'I', skill: 'U', item: 'Q', move: '방향키', talk: 'J' })[a];
+function objective(s) { G.obj = s ? { s, t: 0 } : null; }
+function hint(s, btn) { G.hint = s ? { s, btn } : null; }
+// 자유 이동. to 에 닿거나 done() 이 참이면 끝난다.
+async function explore(o = {}) {
+  const id = RUN; endTalk(); const p = G.player; G.skip = false; p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); camFree(); if (o.goal) objective(o.goal); if (o.hint) hint(o.hint, o.btn); G.goal = o.to ? { x: o.to[0], z: o.to[1] } : null; G.perm = o.perm || null; flush(); G.controls = true; saveGame();
+  if (o.talk) for (const k in o.talk) { const a = A(k); a.mark = a.mark || 'dots'; const f = o.talk[k]; a.talk = async () => { G.controls = false; const bf = a.face; a.busy = 1; const gt = a.goto; a.goto = null; a.set('stand'); facing(a, p); facing(p, a); p.set('stand'); a.mark = null; const keep = f(a); await (Array.isArray(keep) ? talk(keep) : keep); a.busy = 0; if (gt) a.goto = gt; a.face = bf; if (!G.exDone) { G.controls = true; flush(); } }; }
+  G.exDone = false; await until(dt => { o.tick?.(dt); if (!G.controls) return !!G.exDone; if (o.done?.() || G.exDone) return true; if (o.to && Math.abs(p.x - o.to[0]) < 14 && (!o.to[1] || Math.abs(p.z - o.to[1]) < 26)) return true; return false; });
+  chk(id); G.exDone = false; G.controls = false; G.goal = null; objective(null); hint(null); for (const a of G.actors) { a.talk = null; if (a.mark === 'dots') a.mark = null; } p.set(p.armed ? 'idle' : 'stand');
+}
+// 전투. 쓰러지면 그 전투의 처음부터 다시 시작한다.
+async function fight(o) {
+  const id = RUN; endTalk(); const p = G.player; for (; ;) {
+    for (const e of G.actors) if (e instanceof Foe && !e.stay) e.gone = 1; G.actors = G.actors.filter(a => !a.gone); G.usedDragon = 0; G.dragonOK = 1; G.maxAtk = o.maxAtk || 2; const D = derive(); if (o.heal !== 0 || p.st === 'dead') { p.hp = D.hp; p.mp = D.mp; } p.sp = D.sp; p.posed = false; p.fixed = null; p.armed = true; p.y = 0; p.go('free', 'idle'); p.inv = 700; if (o.at) { p.x = o.at[0]; p.z = o.at[1]; }
+    const foes = (o.foes || []).map(([k, x, z, q]) => { const f = new Foe(k, x, z, { ...(o.all || {}), ...(q || {}) }); G.actors.push(f); return f; }); G.foes = foes; G.boss = o.boss ? foes[0] : null; G.bossName = o.boss; if (o.boss) foes[0].bar = 0; o.setup?.(foes); G.perm = o.perm || null; objective(o.goal || null); if (o.hint) hint(o.hint, o.btn); camFree(); G.bounds = o.bounds || null; let dead = 0; G.onDeath = () => { dead = 1; }; G.skip = false; flush(); G.controls = true; let t = 0, clr = 0;
+    await until(dt => { t += dt; if (dead) return true; o.tick?.(dt, foes, t); if (o.win) return o.win(foes, t); if (foes.every(f => f.dead) && !(o.more && o.more(t))) { clr += dt; return clr > 420; } return false; }); chk(id);
+    if (!dead) { G.stopAI = false; break; } AU.play(null); await wait(1100); const c = await deathMenu(); chk(id); if (c === 1) { toTitle(); throw new Abort(); } await fade(1, 250); G.fx = []; o.reset?.(); if (o.at) snapCam(); if (o.music || o.bgm) AU.play(o.music || o.bgm); setTimeout(() => fade(0, 250).catch(() => { }), 60);
+  }
+  G.controls = false; G.boss = null; G.bounds = null; G.onDeath = null; G.perm = null; G.onParry = G.onGuard = G.onEvade = G.onDodge = G.onHurt = null; objective(null); hint(null); p.trail = false; p.y = 0; p.set('idle'); p.buff = 0; if (!p.awake) p.aura = 0; saveGame();
+}
+async function deathMenu() { G.dmenu = { i: 0 }; let r = -1; await until(() => { const m = G.dmenu; if (hit('up') || hit('down')) { m.i ^= 1; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < 2; i++) if (x > 96 && x < 224 && y > 128 + i * 28 && y < 152 + i * 28) { m.i = i; r = i; } if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.dmenu = null; return r; }
+async function chooseOne(q, opts) { const id = RUN; G.skip = false; endTalk(); G.choice = { q, opts, i: 0 }; flush(); let r = -1; await until(() => { const m = G.choice, n = opts.length; if (hit('up')) { m.i = (m.i + n - 1) % n; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % n; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < n; i++) if (x > 60 && x < 260 && y > 110 + i * 28 && y < 134 + i * 28) r = m.i = i; if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.choice = null; chk(id); return r; }
+// ───────── 화면 위 UI (전부 이미지) ─────────
+function bar(g, n, x, y, w, h, v) { const im = IMG['ui/bar_' + n + '.png']; const q = Math.round(w * clamp(v, 0, 1)); if (!im || q <= 0) return; for (let i = 0; i < q; i += 8) g.drawImage(im, 0, 0, Math.min(8, q - i), h === 5 ? 5 : 3, x + i, y, Math.min(8, q - i), h); }
+function drawUI(dt) {
+  const g = U, p = G.player; g.clearRect(0, 0, view.sw, view.sh); g.save(); g.translate(view.gx, view.gy);
+  if (p && G.controls && p.armed && !G.dmenu && !G.noHud) {
+    const D = p.D || derive(); spr(g, 'ui/hud.png', 4, 4); p.lagHp += (p.hp / D.hp - p.lagHp) * Math.min(1, dt * .004); if (p.hp / D.hp > p.lagHp) p.lagHp = p.hp / D.hp; bar(g, 'lag', 41, 14, 87, 5, p.lagHp); bar(g, 'hp', 41, 14, 87, 5, p.hp / D.hp); bar(g, 'mp', 41, 25, 73, 3, p.mp / D.mp); bar(g, 'sp', 41, 34, 73, 3, p.sp / D.sp);
+    if (p.spFlash > 0) { p.spFlash -= dt; if ((G.t / 50 | 0) % 2) bar(g, 'lag', 41, 34, 73, 3, 1); } if (p.mpFlash > 0) { p.mpFlash -= dt; if ((G.t / 50 | 0) % 2) bar(g, 'lag', 41, 25, 73, 3, 1); }
+    const wi = WPN[H.wpn].icon; if (wi) icon(g, wi, 16, 13); text(g, H.lv, 24, 29, 'g', 9, 1); if (H.pot) { icon(g, 'hp', 118, 24); text(g, H.pot, 133, 31, 'w', 9); }
+  }
+  if (G.boss && G.controls) { const b = G.boss; spr(g, 'ui/bossbar.png', 58, 222); b.lag = b.lag === undefined ? 1 : b.lag + (b.hp / b.mhp - b.lag) * Math.min(1, dt * .004); bar(g, 'lag', 66, 227, 188, 5, b.lag); bar(g, 'boss', 66, 227, 188, 5, b.hp / b.mhp); text(g, G.bossName, 160, 208, 'w', 11, 1); }
+  if (G.timer !== null && G.timer !== undefined) { spr(g, 'ui/timer.png', 248, 4); const s = Math.max(0, G.timer), m = s / 60 | 0, q = s % 60 | 0; text(g, String(m).padStart(2, '0') + ':' + String(q).padStart(2, '0'), 280, 8, s < 61 ? 'r' : 'w', 11, 1); }
+  if (G.obj && G.controls) { G.obj.t += dt; const w = textW(G.obj.s), arm = p?.armed, y = G.timer != null ? 27 : arm && w > 160 ? 44 : 6, X = arm ? 312 - w / 2 : 160; if (G.obj.t > 0) { spr(g, 'ui/ribbon.png', Math.min(X - 100, 120), y); text(g, G.obj.s, X, y + 3, 'y', 11, 1); } }
+  if (G.hint && G.controls) { const w = textW(G.hint.s); const y = G.boss ? 188 : 216; nine(g, 'slot', 160 - w / 2 - 10, y - 4, w + 20, 21); text(g, G.hint.s, 160, y, 'w', 11, 1); }
+  if (G.gauge) { const q = G.gauge; spr(g, 'ui/gauge.png', 98, 120); spr(g, 'ui/needle.png', 98 + q.v * 118 - 1, 114); }
+  if (G.count) { nine(g, 'win', 116, 44, 88, 36); text(g, G.count[0], 160, 49, 'd', 9, 1); text(g, G.count[1], 160, 61, 'y', 11, 1); }
+  toasts.forEach((t, i) => { t.t += dt; const x = t.t < 160 ? 4 - (1 - t.t / 160) * 60 | 0 : 4; text(g, t.s, x + 4, 50 + i * 15, t.c, 11); }); while (toasts.length && toasts[0].t > 2400) toasts.shift();
+  if (DLG.on) {
+    spr(g, 'ui/dialog.png', 8, 168); DLG.acc = (DLG.acc || 0) + dt; while (DLG.acc > DLG.sp && DLG.n < DLG.len) { DLG.acc -= DLG.sp; DLG.n++; const c = DLG.lines.join('')[DLG.n - 1]; if (/[.…?!,]/.test(c)) DLG.acc -= DLG.sp * 4; else if (DLG.pitch && DLG.n % 2 && c !== ' ') AU.talk(DLG.pitch); } if (DLG.n >= DLG.len) DLG.acc = 0;
+    let n = DLG.n; const y0 = DLG.narr ? 202 - DLG.lines.length * 8 : 180; DLG.lines.slice(0, 3).forEach((l, i) => { const s = l.slice(0, Math.max(0, n)); n -= l.length; if (DLG.narr) text(g, s, 160 - (textW(l) >> 1), y0 + i * 16, 'w'); else text(g, s, 20, y0 + i * 16, 'w'); });
+    if (DLG.name) { const w = Math.max(60, textW(DLG.name) + 26), x = DLG.side === 'L' ? 14 : 306 - w; const im = IMG['ui/name.png']; if (im) { g.drawImage(im, 0, 0, 12, 20, x, 155, 12, 20); for (let i = 12; i < w - 12; i++) g.drawImage(im, 20, 0, 1, 20, x + i, 155, 1, 20); g.drawImage(im, 80, 0, 12, 20, x + w - 12, 155, 12, 20); } text(g, DLG.name, x + w / 2, 159, 'y', 11, 1); }
+    if (DLG.n >= DLG.len) icon(g, 'down', 290, 217 + ((G.t / 260 | 0) % 2));
+  }
+  if (G.caption) { const c = G.caption; c.t += dt; if (c.t > 160) { const w = Math.max(...c.l.map(l => textW(l))) + 28, h = c.l.length * 17 + 12, y = 100 - (h >> 1); nine(g, 'win', 160 - (w >> 1), y, w, h); c.l.forEach((l, i) => text(g, l, 160, y + 7 + i * 17, 'w', 11, 1)); } }
+  if (G.choice) { const c = G.choice; g.globalAlpha = .55; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; wrap(c.q, 280).forEach((l, i) => text(g, l, 160, 70 + i * 16, 'w', 11, 1)); c.opts.forEach((o, i) => { nine(g, i === c.i ? 'slot_on' : 'slot', 60, 110 + i * 28, 200, 24); text(g, o, 160, 116 + i * 28, i === c.i ? 'y' : 'w', 11, 1); }); }
+  if (G.dmenu) { g.globalAlpha = .7; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; text(g, '쓰러졌다', 160, 80, 'r', 11, 1); spr(g, 'ui/rule.png', 100, 100);['다시 일어선다', '타이틀로'].forEach((s, i) => { nine(g, i === G.dmenu.i ? 'slot_on' : 'slot', 96, 128 + i * 28, 128, 24); text(g, s, 160, 134 + i * 28, i === G.dmenu.i ? 'y' : 'w', 11, 1); }); }
+  g.restore();
+}
+function drawTouch() {
+  if (!view.touch || view.keys) return; const g = U, show = G.controls && !MENU.on; const d = inp.tdown || {}; const p = G.player;
+  const M = TB.find(b => b.n === 'menu'); if (G.scene && !MENU.on && G.mode === 'game') g.drawImage(IMG['ui/btn_menu.png'], d.menu ? 28 : 0, 0, 28, 28, M.x, M.y, 28, 28);
+  if (!show) return; const over = view.gx < 60; g.globalAlpha = over ? .82 : 1; spr(g, 'ui/dpad.png', view.pad.x, view.pad.y); for (const [k, n] of [['up', 'u'], ['down', 'd'], ['left', 'l'], ['right', 'r']]) if (d[k]) spr(g, `ui/dpad_${n}.png`, view.pad.x, view.pad.y);
+  for (const b of TB) { if (b.n === 'menu') continue; const ar = p?.armed; if (b.n === 'atk') { const n = p?.near || !ar ? 'talk' : 'atk'; if (!ar && !p?.near) g.globalAlpha = .5; g.drawImage(IMG[`ui/btn_${n}.png`], d.atk ? 52 : 0, 0, 52, 52, b.x, b.y, 52, 52); g.globalAlpha = over ? .82 : 1; } else { if (!ar && b.n !== 'dodge' && b.n !== 'jump') continue; if (b.n === 'heavy' && !know('heavy') || b.n === 'dodge' && !know('dodge') || b.n === 'guard' && !know('guard') || b.n === 'skill' && !know('body') || b.n === 'item' && !H.pot) continue; if (G.perm && G.perm[b.n] === 0) continue; const hl = G.hint?.btn === b.n && (G.t / 220 | 0) % 2; g.drawImage(IMG[`ui/btn_${b.n}.png`], d[b.n] || hl ? b.z : 0, 0, b.z, b.z, b.x, b.y, b.z, b.z); if (b.n === 'item') text(g, H.pot, b.x + 20, b.y + 17, 'w', 9); } if (b.n === 'atk' && G.hint?.btn === 'atk' && (G.t / 220 | 0) % 2) g.drawImage(IMG['ui/btn_atk.png'], 52, 0, 52, 52, b.x, b.y, 52, 52); }
+  g.globalAlpha = 1;
+}
+// 애니메이션풍 인물 일러스트: 도트 격자가 아니라 기기 해상도로 그린다
+const dim = new Map(); function cell(f, ex, dm) { const k = f + ex + dm; let c = dim.get(k); if (c) return c; const im = IMG['face/' + f + '.webp']; if (!im) return null; c = document.createElement('canvas'); c.width = 584; c.height = 671; const g = c.getContext('2d'); g.drawImage(im, ex * 584, 0, 584, 671, 0, 0, 584, 671); if (dm) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(18,14,28,.52)'; g.fillRect(0, 0, 584, 671); } dim.set(k, c); if (dim.size > 24) dim.delete(dim.keys().next().value); return c; }
+function drawFaces(dt) {
+  if (!DLG.on || DLG.narr && !DLG.L && !DLG.R) return; const k = view.k; dev.save(); dev.beginPath(); dev.rect(view.gx * k, view.gy * k, VW * k, VH * k); dev.clip(); dev.imageSmoothingEnabled = true; dev.imageSmoothingQuality = 'high';
+  for (const s of ['L', 'R']) { const q = DLG[s]; if (!q) continue; q.t += dt; const on = DLG.side === s, c = cell(q.f, q.ex, on ? 0 : 1); if (!c) continue; const p = Math.min(1, q.t / 180), e = 1 - (1 - p) * (1 - p), h = 152, w = h * 400 / 460, x = s === 'L' ? 2 - (1 - e) * 40 : 318 - w + (1 - e) * 40, y = 174 - h + (on ? 0 : 5); dev.globalAlpha = p; dev.save(); dev.translate((view.gx + x) * k, (view.gy + y) * k); if (s === 'R') { dev.translate(w * k, 0); dev.scale(-1, 1); } dev.drawImage(c, 0, 0, w * k, h * k); dev.restore(); }
+  dev.restore(); dev.imageSmoothingEnabled = false;
+}
