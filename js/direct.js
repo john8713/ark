@@ -58,7 +58,10 @@ async function explore(o = {}) {
 }
 // 전투. 쓰러지면 그 전투의 처음부터 다시 시작한다.
 async function fight(o) {
-  const id = RUN; endTalk(); const p = G.player; for (; ;) {
+  const id = RUN; endTalk(); const p = G.player;
+  // 적의 그림을 다 받은 뒤에 싸움을 시작한다
+  await load_(...(o.foes || []).flatMap(([k, , , q]) => [q?.spr || FOE[k].spr, q?.wpn || FOE[k].wpn].filter(Boolean))); chk(id);
+  for (; ;) {
     for (const e of G.actors) if (e instanceof Foe && !e.stay) e.gone = 1; G.actors = G.actors.filter(a => !a.gone); G.usedDragon = 0; G.dragonOK = 1; G.maxAtk = o.maxAtk || 2; const D = derive(); if (o.heal !== 0 || p.st === 'dead') { p.hp = D.hp; p.mp = D.mp; } p.sp = D.sp; p.posed = false; p.fixed = null; p.armed = true; p.y = 0; p.go('free', 'idle'); p.inv = 700; if (o.at) { p.x = o.at[0]; p.z = o.at[1]; }
     const foes = (o.foes || []).map(([k, x, z, q]) => { const f = new Foe(k, x, z, { ...(o.all || {}), ...(q || {}) }); G.actors.push(f); return f; }); G.foes = foes; G.boss = o.boss ? foes[0] : null; G.bossName = o.boss; if (o.boss) foes[0].bar = 0; o.setup?.(foes); G.perm = o.perm || null; objective(o.goal || null); if (o.hint) hint(o.hint, o.btn); camFree(); G.bounds = o.bounds || null; let dead = 0; G.onDeath = () => { dead = 1; }; G.skip = false; flush(); G.controls = true; let t = 0, clr = 0;
     await until(dt => { t += dt; if (dead) return true; o.tick?.(dt, foes, t); if (o.win) return o.win(foes, t); if (foes.every(f => f.dead) && !(o.more && o.more(t))) { clr += dt; return clr > 420; } return false; }); chk(id);

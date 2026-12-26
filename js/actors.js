@@ -32,9 +32,9 @@ class Actor {
   draw(g, cx) {
     const X = Math.round(this.x) - cx, Y = Math.round(this.z - this.y); if (X < -90 || X > 410) return; if (this.blink && (G.t / 50 | 0) % 2) return;
     if (this.mon) {
-      const m = MONDATA[this.spr]; let im = IMG['mon/' + this.spr + '.png']; if (!im) return; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec'); const f = this.frame(); g.drawImage(im, (f % m.cols) * m.w, ((f / m.cols | 0) + (this.face < 0 ? m.rows : 0)) * m.h, m.w, m.h, X - (m.w >> 1) + (this.ox || 0) * this.face, Y - m.h + (this.foot ?? 2), m.w, m.h);
+      const m = MONDATA[this.spr]; let im = IMG['mon/' + this.spr + '.png']; if (!im) { img('mon/' + this.spr + '.png'); return; } if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec'); const f = this.frame(); g.drawImage(im, (f % m.cols) * m.w, ((f / m.cols | 0) + (this.face < 0 ? m.rows : 0)) * m.h, m.w, m.h, X - (m.w >> 1) + (this.ox || 0) * this.face, Y - m.h + (this.foot ?? 2), m.w, m.h);
     } else {
-      const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) return; const f = this.frame(), mt = CD.meta[this.spr][f], L = this.face < 0; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
+      const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } const f = this.frame(), mt = CD.meta[this.spr][f], L = this.face < 0; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
       const bx = X - (Z >> 1), by = Y - (Z === 32 ? 30 : 22), wp = this.wpn, wi = wp !== 'none' && IMG[`char/w_${this.kid ? 'stick' : wp}.png`];
       const wd = (hx, hy, a) => { let k = Math.round(a / 15) % 24; if (L) k = (36 - k) % 24; g.drawImage(this.flash > 0 ? tinted(wi, this.flashC || '#f8f4ec') : wi, (k % 8) * 64, (k >> 3) * 64, 64, 64, X + Math.round(hx) * this.face - 32, Y + Math.round(hy) - 32, 64, 64); };
       const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && !this.armed && !this.noBack && !/lie|down|sit/.test(this.anim);
