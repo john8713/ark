@@ -1,6 +1,8 @@
 {
-  // Cloudflare Workers 정적 배포. 서버 코드 없이 이 폴더를 그대로 내보낸다.
+  // Cloudflare Workers 정적 배포. 게임에 필요한 파일만 site 폴더로 모아서 올린다.
+  // (저장소 기록 .git 까지 올라가 25MB 제한에 걸리는 일을 막는다)
   "name": "ark-raiden",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./" }
+  "build": { "command": "rm -rf site && mkdir site && cp -r index.html manifest.webmanifest js assets licenses site/ && (cp _headers site/ || true)" },
+  "assets": { "directory": "./site" }
 }

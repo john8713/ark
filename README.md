@@ -6,6 +6,7 @@
 
 1. GitHub에 새 저장소를 만들고 이 폴더 **안의 내용 전부**를 저장소 맨 위에 올린다. (`index.html`과 `wrangler.jsonc`가 맨 위에 보여야 한다)
 2. Cloudflare → Workers & Pages → Create → 저장소 연결. 빌드 명령은 비워 두고, 배포 명령은 기본값 `npx wrangler deploy` 그대로 둔다. 프로젝트 이름은 `ark-raiden`.
+   - `Asset too large ... .git/objects/pack` 오류가 나면 `wrangler.jsonc`가 옛 버전이다. 이 묶음의 `wrangler.jsonc`로 바꾸면 된다.
 3. GitHub 링크로도 하려면 저장소 Settings → Pages → Branch를 `main` / `(root)`로 고른다.
 
 ## 조작
