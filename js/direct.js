@@ -8,18 +8,18 @@ const EXI = { n: 0, smile: 1, angry: 2, sad: 3, shock: 4, close: 5, happy: 6 };
 const CHAPTERS = []; let RUN = 0; class Abort extends Error { }
 const waits = []; const chk = id => { if (id !== RUN) throw new Abort(); };
 function wait(ms) { const id = RUN; if (G.skip) return Promise.resolve().then(() => chk(id)); return new Promise((r, j) => waits.push({ t: ms, r, j, id })); }
-function until(fn) { const id = RUN; return new Promise((r, j) => waits.push({ fn, r, j, id })); }
+function until(fn) { const id = RUN; if (RE) return Promise.resolve().then(() => chk(id)); return new Promise((r, j) => waits.push({ fn, r, j, id })); }
 function runWaits(dt) { for (let i = waits.length - 1; i >= 0; i--) { const w = waits[i]; if (w.id !== RUN) { waits.splice(i, 1); w.j(new Abort()); continue; } if (w.fn ? w.fn(dt) : ((w.t -= dt) <= 0 || G.skip)) { waits.splice(i, 1); w.r(); } } }
 const DLG = { on: 0, L: null, R: null };
-async function faces(...n) { await need(n.map(x => 'face/' + (WHO[x]?.[1] || (x === 'ark' ? ARKF() : x)) + '.webp')); }
+async function faces(...n) { await need(n.map(x => 'face/' + (WHO[x]?.[1] || (x === 'ark' ? ARKF() : x)) + '.png')); }
 async function say(who, s, ex = 'n', o = {}) {
-  const id = RUN; if (G.skip) { await 0; chk(id); return; } const w = WHO[who], f = o.face || w[1] || ARKF(), side = o.side || (who === 'ark' ? 'L' : 'R'); if (!o.noface) await img('face/' + f + '.webp'); chk(id);
+  const id = RUN; const w = WHO[who], f = o.face || w[1] || ARKF(), side = o.side || (who === 'ark' ? 'L' : 'R'); if (G.skip) { if (RE && !o.noface) DLG[side] = { f, ex: EXI[ex] ?? 0, t: 999 }; await 0; chk(id); bdone(); return; } if (!o.noface) await img('face/' + f + '.png'); chk(id);
   const slot = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 0 }; if (slot && DLG[side]?.f === f) slot.t = DLG[side].t; DLG[side] = slot;
-  Object.assign(DLG, { on: 1, name: o.name || w[0], side, lines: wrap(s, 280), n: 0, len: 0, pitch: w[2] * (o.low ? .8 : 1), narr: 0, sp: o.slow ? 62 : 26, done: 0 }); DLG.len = DLG.lines.join('').length; const a = G.actors.find(a => a.id === who) || (who === 'ark' && G.player); DLG.a = a; await adv(id);
+  Object.assign(DLG, { on: 1, name: o.name || w[0], side, lines: wrap(s, 280), n: 0, len: 0, pitch: w[2] * (o.low ? .8 : 1), narr: 0, sp: o.slow ? 62 : 26, done: 0 }); DLG.len = DLG.lines.join('').length; const a = G.actors.find(a => a.id === who) || (who === 'ark' && G.player); DLG.a = a; await adv(id); bdone();
 }
 // 정해 둔 줄바꿈이 화면 폭보다 길면 이어 붙여 다시 나눈다
 const narr = s => { const l = wrap(s, 280); return l.length > s.split('\n').length ? wrap(s.replace(/\n/g, ' '), 280) : l; };
-async function nar(s, o = {}) { const id = RUN; if (G.skip) { await 0; chk(id); return; } Object.assign(DLG, { on: 1, name: null, side: null, lines: narr(s), n: 0, narr: 1, pitch: 0, sp: o.slow ? 60 : 28, done: 0, center: 1 }); DLG.len = DLG.lines.join('').length; await adv(id); }
+async function nar(s, o = {}) { const id = RUN; if (G.skip) { await 0; chk(id); bdone(); return; } Object.assign(DLG, { on: 1, name: null, side: null, lines: narr(s), n: 0, narr: 1, pitch: 0, sp: o.slow ? 60 : 28, done: 0, center: 1 }); DLG.len = DLG.lines.join('').length; await adv(id); bdone(); }
 async function adv(id) { hit('atk'); hit('ok'); inp.taps.length = 0; let guard = 90; await until(dt => { guard -= dt; if (G.skip) return true; const c = guard < 0 && (hit('atk') || hit('ok') || hit('jump') || inp.taps.length); if (c) { inp.taps.length = 0; if (DLG.n < DLG.len) { DLG.n = DLG.len; return false; } AU.ui('move'); return true; } return false; }); chk(id); DLG.on = 0; }
 function endTalk() { DLG.on = 0; DLG.L = DLG.R = null; }
 async function talk(lines) { G.busyTalk = 1; for (const l of lines) { if (typeof l === 'function') { DLG.on = 0; await l(); } else if (typeof l === 'string') await nar(l); else await say(...l); } endTalk(); G.busyTalk = 0; }
@@ -27,7 +27,7 @@ async function fade(to, ms = 450, c) { const id = RUN; if (c) G.fadeC = c; else 
 function flash(ms = 90, c = '#f8f4ec') { G.flashT = ms; G.flashCol = c; }
 async function card(no, title, part) { const id = RUN; endTalk(); G.fade = 1; G.fadeC = '#120e1c'; if (G.skip) return; G.card = { no, title, part, t: 0 }; AU.play(null); await wait(part ? 3300 : 2700); G.card = null; chk(id); }
 // 장면과 장면 사이를 잇는 해설. 어두운 화면에서 눌러 넘긴다.
-async function bridge(...ls) { const id = RUN; if (G.skip) return; endTalk(); if (G.fade < 1) await fade(1, 400); G.fadeC = '#120e1c'; G.bridge = 1; for (const l of ls) await nar(l); G.bridge = 0; endTalk(); chk(id); }
+async function bridge(...ls) { const id = RUN; while (ls.length && G.skip) { ls.shift(); await 0; chk(id); bdone(); } if (!ls.length) return; endTalk(); if (G.fade < 1) await fade(1, 400); G.fadeC = '#120e1c'; G.bridge = 1; for (const l of ls) await nar(l); G.bridge = 0; endTalk(); chk(id); }
 const place = (s, ms = 1700) => caption(s, ms);
 async function caption(s, ms = 2600) { if (G.skip) return; G.caption = { l: wrap(s, 260), t: 0, ms }; await wait(ms); G.caption = null; }
 const act = (id, spr, x, z, o = {}) => { const a = new Actor(spr, x, z, { id, ...o }); if (o.brain) a.brain = o.brain; G.actors.push(a); return a; };
@@ -40,7 +40,7 @@ const camFree = () => { G.cam.tx = null; G.cam.sp = .0055; };
 function zoom(n, a) { G.cam.zoom = n; G.cam.zt = a || null; }
 const move = async (a, x, z, sp, an) => { a = typeof a === 'string' ? A(a) : a; if (!a) return; if (G.skip) { a.x = x; if (z) a.z = z; a.goto = null; await wait(0); return; } const id = RUN; await Promise.race([a.walkTo(x, z, sp, an), until(() => G.skip)]); if (G.skip) { a.x = x; if (z) a.z = z; a.goto = null; } chk(id); };
 const facing = (a, d) => { a = typeof a === 'string' ? A(a) : a; a.face = typeof d === 'number' ? d : sgn((typeof d === 'string' ? A(d) : d).x - a.x); };
-const pose = (a, n, fix = null) => { a = typeof a === 'string' ? A(a) : a; a.set(n, 1); a.fix = fix; a.fixed = fix; a.posed = n !== 'stand' && n !== 'idle'; };
+const pose = (a, n, fix = null) => { a = typeof a === 'string' ? A(a) : a; if (n === 'sit') { a.sitDown(); a.posed = true; return; } a.set(n, 1); a.fix = fix; a.fixed = fix; a.posed = n !== 'stand' && n !== 'idle'; };
 const mark = async (a, n, ms = 800) => { a = typeof a === 'string' ? A(a) : a; a.mark = n; await wait(ms); a.mark = null; };
 async function swingShow(a, mv = 'atk1', o = {}) { a = typeof a === 'string' ? A(a) : a; a.armed = true; const m = MOVES[mv]; a.set(mv, 1); if (G.skip) { a.set('idle'); a.fix = null; return; } for (let i = 0; i < m.d.length; i++) { a.fix = a.fixed = i; a.trail = i >= m.act[0]; if (i === m.act[0]) AU.swing(o.snd || 'blade'); if (i === m.act[1]) o.hit?.(); await wait(m.d[i] * (o.k || 1)); } a.trail = false; a.fix = a.fixed = null; if (!o.hold) a.set('idle'); }
 const keyName = a => (view.touch && !view.keys) ? ({ atk: '공격 버튼', heavy: '강공격 버튼', dodge: '회피 버튼', jump: '점프 버튼', guard: '방어 버튼', skill: '강화 버튼', item: '물약 버튼', quest: '두루마리 버튼', move: '방향 버튼', talk: '말풍선 버튼' })[a] : ({ atk: 'A', heavy: 'S', dodge: 'D', jump: 'Space', guard: 'W', skill: 'E', item: 'Q', quest: 'T', move: '방향키', talk: 'A' })[a];
@@ -50,27 +50,35 @@ function bindTalk(a, f, o = {}) {
   const p = G.player; if (!a.spot) a.mark = a.mark || 'dots'; a.talk = async () => { G.controls = false; const bf = a.face; a.busy = 1; const gt = a.goto; a.goto = null; a.set('stand'); facing(a, p); facing(p, a); p.set(p.armed ? 'idle' : 'stand'); a.mark = null; const keep = f(a); await (Array.isArray(keep) ? talk(keep) : keep); a.busy = 0; if (gt) a.goto = gt; a.face = bf; if (!G.exDone) { o.after?.(); G.controls = true; flush(); } };
 }
 // 자유 이동. to 에 닿거나 done() 이 참이면 끝난다.
-async function explore(o = {}) {
-  const id = RUN; endTalk(); const p = G.player; G.skip = false; p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); camFree(); if (o.goal) objective(o.goal); if (o.hint) hint(o.hint, o.btn); G.goal = o.to ? { x: o.to[0], z: o.to[1] } : null; G.perm = o.perm || null; flush(); G.controls = true; saveGame();
+const explore = (o = {}) => beat('explore', lv => explore0({ ...o, lv: lv || o.lv }), async L => { const p = G.player; endTalk(); p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); setBody(p, L.p); if (L.a !== undefined) G.scene.amb = L.a; o.keep?.(L.v); G.goal = null; G.actors = G.actors.filter(a => !a.gone); }, () => ({ p: body(G.player), a: G.scene.amb, v: o.keep?.() }));
+async function explore0(o = {}) {
+  const id = RUN; endTalk(); const p = G.player; G.skip = false; p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); camFree(); if (o.lv) { setBody(p, o.lv.p); snapCam(); } if (o.goal) objective(o.goal); if (o.hint) hint(o.hint, o.btn); G.goal = o.to ? { x: o.to[0], z: o.to[1] } : null; G.perm = o.perm || null; flush(); G.controls = true; saveGame();
   G.exDone = false; if (o.talk) for (const k in o.talk) { const a = A(k); if (a) bindTalk(a, o.talk[k], o); }
   G.exDone = false; o.after?.(); await until(dt => { o.tick?.(dt); if (!G.controls) return !!G.exDone; if (o.done?.() || G.exDone) return true; if (o.to && Math.abs(p.x - o.to[0]) < 14 && (!o.to[1] || Math.abs(p.z - o.to[1]) < 26)) return true; return false; });
   chk(id); G.exDone = false; G.controls = false; G.goal = null; objective(null); hint(null); for (const a of G.actors) { a.talk = null; if (a.mark === 'dots') a.mark = null; } p.set(p.armed ? 'idle' : 'stand');
 }
 // 전투. 쓰러지면 그 전투의 처음부터 다시 시작한다.
-async function fight(o) {
+const fight = o => beat('fight', lv => fight0({ ...o, lv: lv || o.lv }), async L => {
+  const p = G.player; endTalk(); for (const e of G.actors) if (e instanceof Foe && !e.stay) e.gone = 1; G.actors = G.actors.filter(a => !a.gone); await load_(...(o.foes || []).flatMap(([k, , , q]) => [q?.spr || FOE[k].spr, q?.wpn || FOE[k].wpn].filter(Boolean)));
+  p.posed = false; p.fixed = null; p.armed = true; p.y = 0; p.go('free', 'idle'); const foes = (o.foes || []).map(([k, x, z, q]) => { const f = new Foe(k, x, z, { ...(o.all || {}), ...(q || {}) }); G.actors.push(f); return f; }); G.foes = foes; o.setup?.(foes);
+  G.foes.forEach((f, i) => { const q = L.f?.[i]; if (q) { [f.x, f.z, f.face, f.hp, f.dead] = q; if (q[5]) f.gone = 1; } else { f.dead = 1; f.gone = 1; } }); G.actors = G.actors.filter(a => !a.gone); endFight(p); setBody(p, L.p); if (L.p) p.hp = L.p[3];
+}, () => ({ p: body(G.player), f: G.foes.map(foeState) }));
+const endFight = p => { G.stopAI = false; G.controls = false; G.boss = null; G.bounds = null; G.onDeath = null; G.perm = null; G.onParry = G.onGuard = G.onEvade = G.onDodge = G.onHurt = null; objective(null); hint(null); p.trail = false; p.y = 0; p.set('idle'); p.buff = 0; if (!p.awake) p.aura = 0; };
+async function fight0(o) {
   const id = RUN; endTalk(); const p = G.player;
   // 적의 그림을 다 받은 뒤에 싸움을 시작한다
   await load_(...(o.foes || []).flatMap(([k, , , q]) => [q?.spr || FOE[k].spr, q?.wpn || FOE[k].wpn].filter(Boolean))); chk(id);
   for (; ;) {
     for (const e of G.actors) if (e instanceof Foe && !e.stay) e.gone = 1; G.actors = G.actors.filter(a => !a.gone); G.usedDragon = 0; G.dragonOK = 1; G.maxAtk = o.maxAtk || 2; const D = derive(); if (o.heal !== 0 || p.st === 'dead') { p.hp = D.hp; p.mp = D.mp; } p.sp = D.sp; p.posed = false; p.fixed = null; p.armed = true; p.y = 0; p.go('free', 'idle'); p.inv = 700; if (o.at) { p.x = o.at[0]; p.z = o.at[1]; }
-    const foes = (o.foes || []).map(([k, x, z, q]) => { const f = new Foe(k, x, z, { ...(o.all || {}), ...(q || {}) }); G.actors.push(f); return f; }); G.foes = foes; G.boss = o.boss ? foes[0] : null; G.bossName = o.boss; if (o.boss) foes[0].bar = 0; o.setup?.(foes); G.perm = o.perm || null; objective(o.goal || null); if (o.hint) hint(o.hint, o.btn); camFree(); G.bounds = o.bounds || null; let dead = 0; G.onDeath = () => { dead = 1; }; G.skip = false; flush(); G.controls = true; let t = 0, clr = 0;
+    const foes = (o.foes || []).map(([k, x, z, q]) => { const f = new Foe(k, x, z, { ...(o.all || {}), ...(q || {}) }); G.actors.push(f); return f; }); G.foes = foes; G.boss = o.boss ? foes[0] : null; G.bossName = o.boss; if (o.boss) foes[0].bar = 0; o.setup?.(foes); if (o.lv?.f) foes.forEach((f, i) => { const q = o.lv.f[i]; if (!q) return; [f.x, f.z, f.face, f.hp] = q; if (q[4]) { f.dead = 1; f.hp = 0; f.gone = 1; } }); if (o.lv) { setBody(p, o.lv.p); snapCam(); o.lv = null; } if (BT) { BT.foes = foes; BT.fn = foes.length; } G.perm = o.perm || null; objective(o.goal || null); if (o.hint) hint(o.hint, o.btn); camFree(); G.bounds = o.bounds || null; let dead = 0; G.onDeath = () => { dead = 1; }; G.skip = false; flush(); G.controls = true; let t = 0, clr = 0;
     await until(dt => { t += dt; if (dead) return true; o.tick?.(dt, foes, t); if (o.win) return o.win(foes, t); if (foes.every(f => f.dead) && !(o.more && o.more(t))) { clr += dt; return clr > 420; } return false; }); chk(id);
     if (!dead) { G.stopAI = false; break; } AU.play(null); await wait(1100); const c = await deathMenu(); chk(id); if (c === 1) { toTitle(); throw new Abort(); } await fade(1, 250); G.fx = []; o.reset?.(); if (o.at) snapCam(); if (o.music || o.bgm) AU.play(o.music || o.bgm); setTimeout(() => fade(0, 250).catch(() => { }), 60);
   }
-  G.controls = false; G.boss = null; G.bounds = null; G.onDeath = null; G.perm = null; G.onParry = G.onGuard = G.onEvade = G.onDodge = G.onHurt = null; objective(null); hint(null); p.trail = false; p.y = 0; p.set('idle'); p.buff = 0; if (!p.awake) p.aura = 0; saveGame();
+  endFight(p); if (BT) BT.foes = null;
 }
 async function deathMenu() { G.dmenu = { i: 0 }; let r = -1; await until(() => { const m = G.dmenu; if (hit('up') || hit('down')) { m.i ^= 1; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < 2; i++) if (x > 96 && x < 224 && y > 128 + i * 28 && y < 152 + i * 28) { m.i = i; r = i; } if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.dmenu = null; return r; }
-async function chooseOne(q, opts) { const id = RUN; G.skip = false; endTalk(); G.choice = { q, opts, i: 0 }; flush(); let r = -1; await until(() => { const m = G.choice, n = opts.length; if (hit('up')) { m.i = (m.i + n - 1) % n; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % n; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < n; i++) if (x > 60 && x < 260 && y > 110 + i * 28 && y < 134 + i * 28) r = m.i = i; if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.choice = null; chk(id); return r; }
+const chooseOne = (q, opts) => beat('choice', () => choose0(q, opts), async L => L.v ?? 0, v => ({ v }));
+async function choose0(q, opts) { const id = RUN; G.skip = false; endTalk(); G.choice = { q, opts, i: 0 }; flush(); let r = -1; await until(() => { const m = G.choice, n = opts.length; if (hit('up')) { m.i = (m.i + n - 1) % n; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % n; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < n; i++) if (x > 60 && x < 260 && y > 110 + i * 28 && y < 134 + i * 28) r = m.i = i; if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.choice = null; chk(id); return r; }
 // ───────── 화면 위 UI (전부 이미지) ─────────
 function bar(g, n, x, y, w, h, v) { const im = IMG['ui/bar_' + n + '.png']; const q = Math.round(w * clamp(v, 0, 1)); if (!im || q <= 0) return; for (let i = 0; i < q; i += 8) g.drawImage(im, 0, 0, Math.min(8, q - i), h === 5 ? 5 : 3, x + i, y, Math.min(8, q - i), h); }
 function drawUI(dt) {
@@ -107,10 +115,20 @@ function drawTouch() {
   for (const b of TB) { if (b.n === 'menu' || b.n === 'quest') continue; const ar = p?.armed; if (b.n === 'atk') { const n = p?.near || !ar ? 'talk' : 'atk'; if (!ar && !p?.near) g.globalAlpha = .5; g.drawImage(IMG[`ui/btn_${n}.png`], d.atk ? 52 : 0, 0, 52, 52, b.x, b.y, 52, 52); g.globalAlpha = over ? .82 : 1; } else { if (!ar && b.n !== 'dodge' && b.n !== 'jump') continue; if (b.n === 'heavy' && !know('heavy') || b.n === 'dodge' && !know('dodge') || b.n === 'guard' && !know('guard') || b.n === 'skill' && !know('body') || b.n === 'item' && !H.pot) continue; if (G.perm && G.perm[b.n] === 0) continue; const hl = G.hint?.btn === b.n && (G.t / 220 | 0) % 2; g.drawImage(IMG[`ui/btn_${b.n}.png`], d[b.n] || hl ? b.z : 0, 0, b.z, b.z, b.x, b.y, b.z, b.z); if (b.n === 'item') text(g, H.pot, b.x + 20, b.y + 17, 'w', 9); } if (b.n === 'atk' && G.hint?.btn === 'atk' && (G.t / 220 | 0) % 2) g.drawImage(IMG['ui/btn_atk.png'], 52, 0, 52, 52, b.x, b.y, 52, 52); }
   g.globalAlpha = 1;
 }
-// 애니메이션풍 인물 일러스트: 도트 격자가 아니라 기기 해상도로 그린다
-const dim = new Map(); function cell(f, ex, dm) { const k = f + ex + dm; let c = dim.get(k); if (c) return c; const im = IMG['face/' + f + '.webp']; if (!im) return null; c = document.createElement('canvas'); c.width = 584; c.height = 671; const g = c.getContext('2d'); g.drawImage(im, ex * 584, 0, 584, 671, 0, 0, 584, 671); if (dm) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(18,14,28,.52)'; g.fillRect(0, 0, 584, 671); } dim.set(k, c); if (dim.size > 24) dim.delete(dim.keys().next().value); return c; }
+// 대화 인물: 필드와 같은 도트 격자(1칸 = 1도트)에 맞춰 그리고, 그 장소의 빛을 함께 받는다
+const FW = 132, FH = 152, dim = new Map();
+function cell(f, ex, dm) {
+  const amb = AMB[G.scene?.amb] || G.scene?.amb || '', k = f + ex + dm + amb; let c = dim.get(k); if (c) return c; const im = IMG['face/' + f + '.png']; if (!im) { img('face/' + f + '.png'); return null; }
+  let g;[c, g] = mk(FW, FH); g.drawImage(im, ex * FW, 0, FW, FH, 0, 0, FW, FH); g.globalCompositeOperation = 'source-atop';
+  if (amb) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = .42; g.fillStyle = amb; g.fillRect(0, 0, FW, FH); } if (dm) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .5; g.fillStyle = '#120e1c'; g.fillRect(0, 0, FW, FH); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, ex * FW, 0, FW, FH, 0, 0, FW, FH); dim.set(k, c); if (dim.size > 32) dim.delete(dim.keys().next().value); return c;
+}
 function drawFaces(dt) {
-  if (!DLG.on || DLG.narr && !DLG.L && !DLG.R) return; const k = view.k; dev.save(); dev.beginPath(); dev.rect(view.gx * k, view.gy * k, VW * k, VH * k); dev.clip(); dev.imageSmoothingEnabled = true; dev.imageSmoothingQuality = 'high';
-  for (const s of ['L', 'R']) { const q = DLG[s]; if (!q) continue; q.t += dt; const on = DLG.side === s, c = cell(q.f, q.ex, on ? 0 : 1); if (!c) continue; const p = Math.min(1, q.t / 180), e = 1 - (1 - p) * (1 - p), h = 152, w = h * 400 / 460, x = s === 'L' ? 2 - (1 - e) * 40 : 318 - w + (1 - e) * 40, y = 174 - h + (on ? 0 : 5); dev.globalAlpha = p; dev.save(); dev.translate((view.gx + x) * k, (view.gy + y) * k); if (s === 'R') { dev.translate(w * k, 0); dev.scale(-1, 1); } dev.drawImage(c, 0, 0, w * k, h * k); dev.restore(); }
+  if (!DLG.on || DLG.narr && !DLG.L && !DLG.R) return; const k = view.k; dev.save(); dev.beginPath(); dev.rect(view.gx * k, view.gy * k, VW * k, VH * k); dev.clip(); dev.imageSmoothingEnabled = false;
+  for (const s of ['L', 'R']) {
+    const q = DLG[s]; if (!q) continue; q.t += dt; q.et = q.ep === q.ex ? (q.et || 0) + dt : 0; q.ep = q.ex; const on = DLG.side === s, c = cell(q.f, q.ex, on ? 0 : 1); if (!c) continue; const p = Math.min(1, q.t / 180), e = 1 - (1 - p) * (1 - p);
+    const hop = on && q.ex === 4 && q.et < 170 ? Math.round(Math.sin(q.et / 170 * Math.PI) * 4) : 0, x = Math.round(s === 'L' ? 2 - (1 - e) * 40 : 318 - FW + (1 - e) * 40), y = 170 - FH + 2 + (on ? 0 : 4) - hop; dev.globalAlpha = Math.ceil(p * 4) / 4;
+    dev.save(); dev.translate((view.gx + x) * k, (view.gy + y) * k); if (s === 'R') { dev.translate(FW * k, 0); dev.scale(-1, 1); } dev.drawImage(c, 0, 0, FW * k, FH * k); dev.restore();
+  }
   dev.restore(); dev.imageSmoothingEnabled = false;
 }

@@ -1,18 +1,20 @@
 'use strict';
 async function startGame() {
-  const id = ++RUN; G.mode = 'game'; G.scene = null; AU.play(null); G.fade = 1;
+  const id = ++RUN; let re = PEND && PEND.h === H && PEND.r.ch === H.ch && PEND.r.sc === H.sc ? PEND.r : null; PEND = null; RE = null; BT = null; G.mode = 'game'; G.scene = null; AU.play(null); G.fade = 1;
   try {
     for (; H.ch < CHAPTERS.length; H.ch++, H.sc = 0) {
-      const c = CHAPTERS[H.ch]; if (H.sc === 0) { H.best = Math.max(H.best, H.ch); for (const k in H.q) if (H.q[k].s === 1 || H.q[k].s === 2) H.q[k].s = 4; const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(H.ch + 1, c.name, c.part); }
-      for (; H.sc < c.scenes.length; H.sc++) { saveGame(); toast(saveBlocked() ? '저장하지 못했다' : '자동 저장', 'd'); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; await c.scenes[H.sc](); chk(id); endTalk(); if (G.fade < 1) await fade(1, 350); }
+      const c = CHAPTERS[H.ch]; if (H.sc === 0 && !re) { H.best = Math.max(H.best, H.ch); for (const k in H.q) if (H.q[k].s === 1 || H.q[k].s === 2) H.q[k].s = 4; const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(H.ch + 1, c.name, c.part); }
+      for (; H.sc < c.scenes.length; H.sc++) { if (!re) toast(saveBlocked() ? '저장하지 못했다' : '자동 저장', 'd'); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; btStart(re); if (!re) saveGame(); re = null;
+        try { await c.scenes[H.sc](); chk(id); if (RE) reEnd(); } catch (e) { if (!RE || e instanceof Abort) throw e; console.error('resume', e); hput(RE.r.h0); RE = null; H.sc--; continue; }
+        endTalk(); if (G.fade < 1) await fade(1, 350); }
     }
-    H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = CHAPTERS.length; saveGame(); await ending();
+    H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = CHAPTERS.length; BT = null; saveGame(); await ending();
   } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); toTitle(); } }
 }
 async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('세 번째 이야기는 여기까지다.', 3400); await caption('아크 레이든의 이야기는 아직 끝나지 않았다.', 3400); toTitle(); }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 function update(dt) {
-  G.t += dt; pollPad(); if (G.mode === 'title') { titleTick(dt); return; }
+  G.t += dt; autoSave(dt); pollPad(); if (G.mode === 'title') { titleTick(dt); return; }
   if (MENU.on) { menuTick(); return; } if (hit('menu')) { openMenu(); return; } if (hit('quest')) { openMenu(2); return; }
   if (G.stop > 0) { G.stop -= dt; return; } if (G.shakeT > 0) { G.shakeT -= dt; if (G.shakeT <= 0) G.shake = 0; } if (G.flashT > 0) G.flashT -= dt;
   if (G.busyTalk && G.controls) G.controls = false; const slow = G.slow || 1; const d = dt * slow;
@@ -25,6 +27,7 @@ function render(dt) {
   if (G.cam.zoom > 1) { const z = G.cam.zoom, zw = VW / z, zh = VH / z, t = G.cam.zt, cx = t ? t.x - G.cam.x : 160, cy = (t ? t.z - t.y - 18 : 150) - (G.cam.oy || 0) + (DLG.on ? 26 : 0); dev.drawImage(worldC, clamp(Math.round(cx - zw / 2), 0, VW - zw), clamp(Math.round(cy - zh / 2), 0, VH - zh), zw, zh, x, y, w, h); } else dev.drawImage(worldC, x, y, w, h);
   if (G.gray) { dev.globalCompositeOperation = 'saturation'; dev.globalAlpha = G.gray; dev.fillStyle = '#808080'; dev.fillRect(x, y, w, h); dev.globalCompositeOperation = 'source-over'; dev.globalAlpha = 1; }
   if (G.fade > 0) { dev.globalAlpha = G.fade; dev.fillStyle = G.fadeC; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; } if (G.flashT > 0) { dev.fillStyle = G.flashCol; dev.fillRect(x, y, w, h); }
+  if (RE || G.veil > 0) { dev.globalAlpha = RE ? 1 : G.veil; dev.fillStyle = '#120e1c'; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; if (!RE) G.veil -= dt / 500; }
   if (G.card) drawCard(dt); if (!MENU.on && G.mode !== 'title') drawFaces(dt); dev.drawImage(uiC, 0, 0, Math.round(view.sw * k), Math.round(view.sh * k));
 }
 function drawCard(dt) { const c = G.card; c.t += dt; const g = U; g.save(); g.translate(view.gx, view.gy); if (c.t > 200) { spr(g, 'ui/emblem.png', 40, 0); if (c.part) { text(g, c.part[0], 160, 60, 'g', 11, 1); text(g, c.part[1], 160, 76, 'w', 11, 1); } text(g, '제' + c.no + '장', 160, 104, 'd', 11, 1); text(g, c.title, 160, 122, 'y', 11, 1); if (c.t > 500) spr(g, 'ui/rule.png', 100, 142); } g.restore(); }

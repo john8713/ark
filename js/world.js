@@ -63,20 +63,20 @@ async function setScene(id, o = {}) {
     g.drawImage(T, v * 16, row * 16, 16, 16, i * 16, j * 16, 16, 16);
     if (k === 'rug' && j < 7 && s.g[j - 1] !== 'rug') g.drawImage(T, 96, row * 16, 16, 2, i * 16, j * 16, 16, 2); if (k === 'rug' && j < 6 && s.g[j + 1] !== 'rug') g.drawImage(T, 112, row * 16 + 14, 16, 2, i * 16, j * 16 + 14, 16, 2);
   }
-  G.scene = { id, ...s, ground: c, amb: o.amb !== undefined ? o.amb : s.amb, snow: o.snow ?? s.snow }; G.props = props.map(([n, x, z]) => ({ n, x, z, d: PROPDATA[n] })); G.actors = []; G.fx = []; G.player = null; G.boss = null; G.bossUI = null; G.timer = null; G.cam = { x: 0, tx: null, zoom: 1 }; G.goal = null; G.bounds = null; G.hint = null; G.stopAI = false; G.gray = 0; G.noHud = 0; G.slow = 1; G.noCombo = 0; G.count = null; G.gauge = null; G.caption = null; G.targets = null;
+  G.scene = { id, ...s, ground: c, amb: o.amb !== undefined ? o.amb : s.amb, snow: o.snow ?? s.snow }; G.props = props.map(([n, x, z, dir]) => ({ n, x, z, dir, d: PROPDATA[n] })); for (const c of G.props) if (c.n === 'chair' && !c.dir) { const t = G.props.filter(q => /table|desk|bed|bench/.test(q.n)).sort((a, b) => Math.hypot(a.x - c.x, (a.z - c.z) * 2) - Math.hypot(b.x - c.x, (b.z - c.z) * 2))[0]; c.dir = t && t.x < c.x ? -1 : 1; } G.shakeT = 0; G.actors = []; G.fx = []; G.player = null; G.boss = null; G.bossUI = null; G.timer = null; G.cam = { x: 0, tx: null, zoom: 1 }; G.goal = null; G.bounds = null; G.hint = null; G.stopAI = false; G.gray = 0; G.noHud = 0; G.slow = 1; G.noCombo = 0; G.count = null; G.gauge = null; G.caption = null; G.targets = null;
 }
 function ground(x, z) { const s = G.scene; if (s.step) return s.step; const k = s.g[clamp((z - GY) / 16 | 0, 0, 6)]; return k.split(/[\/\\]/)[k.includes('\\') ? 0 : k.includes('/') ? 1 : 0]; }
 function solid(x, z, r = 5) { for (const p of G.props) if (p.d.sol && Math.abs(x - p.x) < p.d.sol + r && Math.abs(z - p.z + 2) < 6) return p; return null; }
 const flakes = Array.from({ length: 46 }, () => ({ x: rnd(0, 340), y: rnd(0, 250), v: rnd(.25, .7), s: rnd(0, 6), b: Math.random() < .3 }));
 function drawWorld() {
   const s = G.scene; W.fillStyle = '#120e1c'; W.fillRect(0, 0, VW, VH); if (!s) return; const cx = Math.round(G.cam.x);
-  const sx = G.shakeT > 0 && opt.shake ? Math.round(rnd(-G.shake, G.shake)) : 0, sy = G.shakeT > 0 && opt.shake ? Math.round(rnd(-G.shake, G.shake)) : 0;
+  let sx = 0, sy = 0; if (G.shakeT > 0 && opt.shake) { const f = (G.t / 32 | 0) * 2.4, a = (G.shake + .4) * Math.pow(G.shakeT / (G.shakeM || G.shakeT), .8); sx = Math.round(Math.sin(f * 1.7) * a); sy = Math.round(Math.cos(f * 2.3) * a * .8); }
   W.save(); const oy = G.cam.oy = Math.round(G.cam.oyf || 0); W.translate(sx, sy - oy);
   if (s.far) { const f = IMG['bg/' + s.far + '.png'], o = Math.round(cx * .28) % 480; W.drawImage(f, -o, 0); if (480 - o < VW) W.drawImage(f, 480 - o, 0); }
   if (s.wall) { const f = IMG['bg/' + s.wall + '.png']; for (let x = -cx % f.width; x < VW; x += f.width) W.drawImage(f, x, 0); }
   W.drawImage(s.ground, -cx, GY);
   const sh = IMG['fx/shadow.png']; const L = [];
-  for (const p of G.props) if (p.x - cx > -160 && p.x - cx < VW + 160) L.push([p.z, () => { const im = IMG['bg/p_' + p.n + '.png'], d = p.d; if (im) W.drawImage(im, d.n > 1 ? ((G.t / 130 | 0) % d.n) * d.w : 0, 0, d.w, d.h, Math.round(p.x - d.w / 2) - cx, Math.round(p.z - d.ay), d.w, d.h); }]);
+  for (const p of G.props) if (p.x - cx > -160 && p.x - cx < VW + 160) L.push([p.z, () => { const im = IMG['bg/p_' + p.n + '.png'], d = p.d; if (im && (p.by ? p.by.face : p.dir) < 0) { W.save(); W.translate(Math.round(p.x) - cx, 0); W.scale(-1, 1); W.drawImage(im, 0, 0, d.w, d.h, -Math.round(d.w / 2), Math.round(p.z - d.ay), d.w, d.h); W.restore(); } else if (im) W.drawImage(im, d.n > 1 ? ((G.t / 130 | 0) % d.n) * d.w : 0, 0, d.w, d.h, Math.round(p.x - d.w / 2) - cx, Math.round(p.z - d.ay), d.w, d.h); }]);
   for (const a of G.actors) { if (a.hide) continue; const sw = a.sw || 24; if (!a.noShadow) { const q = Math.max(8, sw - Math.min(12, a.y / 6 | 0)); W.globalAlpha = .45; W.drawImage(sh, 0, 0, 32, 10, Math.round(a.x - q / 2) - cx, Math.round(a.z - q * .16) - 1, q, Math.max(3, q * .3 | 0)); W.globalAlpha = 1; } L.push([a.z + (a.zo || 0), () => a.draw(W, cx)]); }
   for (const f of G.fx) L.push([f.z + 1, () => f.draw(W, cx)]);
   L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();

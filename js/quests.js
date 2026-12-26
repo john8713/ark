@@ -107,12 +107,13 @@ const giver = (id, t) => async a => {
 };
 const qMark = id => { const s = qs(id); return s === 0 ? 'bang' : s === 2 ? 'q_done' : null; };
 const item = (id, key, ic, x, z, label, after) => qs(id) === 1 && !H.q[id].got.includes(key) && { x, z, kind: 'item', ic, label, f: async a => { a.gone = 1; AU.ui('up'); qAdd(id, 1, key); if (after) await talk(after); } };
-async function roam(o) {
-  const id = RUN; let cur = o.start, from = null; G.roam = o; const seen = {};
+const roam = o => beat('roam', lv => roam0(o, lv), async L => { const m = o.maps[L.m?.cur || o.start]; await stage(m.scene, { hero: [L.p?.[0] ?? m.hero[0], L.p?.[1] ?? m.hero[1]], cast: m.cast?.() || [], opt: m.opt || {}, open: 0 }); G.roam = null; G.fade = 1; }, () => ({ p: body(G.player), m: { cur: G.rl } }));
+async function roam0(o, lv) {
+  const id = RUN; let cur = o.start, from = null; G.roam = o; const seen = {}; if (lv?.m && o.maps[lv.m.cur]) { cur = lv.m.cur; from = lv.m.from; Object.assign(seen, lv.m.seen); } else lv = null;
   for (; ;) {
-    const m = o.maps[cur], sp = (from && m.from?.[from]) || m.hero; if (G.fade < 1) await fade(1, 280); await stage(m.scene, { hero: [sp[0], sp[1]], face: sp[2] || 1, cast: m.cast?.() || [], load: m.load || [], opt: m.opt || {}, open: 0, music: m.foes ? 'battle' : m.music }); G.gray = m.gray || 0; chk(id); fade(0, 380).catch(() => { });
+    const m = o.maps[cur], sp = lv?.p ? lv.p : (from && m.from?.[from]) || m.hero, L = lv, clr = !!(lv && lv.m.clr); lv = null; G.rl = cur; G.rs = { cur, from, seen, clr }; if (G.fade < 1) await fade(1, 280); await stage(m.scene, { hero: [sp[0], sp[1]], face: sp[2] || 1, cast: m.cast?.() || [], load: m.load || [], opt: m.opt || {}, open: 0, music: m.foes && !clr ? 'battle' : m.music }); G.gray = m.gray || 0; chk(id); fade(0, 380).catch(() => { });
     if (m.name && !seen[cur]) { seen[cur] = 1; toast(m.name, 'w'); }
-    if (m.foes) { await fight({ foes: m.foes(), goal: m.goal, at: [sp[0], sp[1]], bgm: 'battle', maxAtk: m.maxAtk || 2, setup: m.setup, hint: m.fhint }); AU.play(m.music || 'city'); if (m.cleared) await m.cleared(); if (m.then) { from = cur; cur = m.then; continue; } }
+    if (m.foes && !clr) { G.rs.clr = false; await fight({ lv: L, foes: m.foes(), goal: m.goal, at: [sp[0], sp[1]], bgm: 'battle', maxAtk: m.maxAtk || 2, setup: m.setup, hint: m.fhint }); AU.play(m.music || 'city'); if (m.cleared) await m.cleared(); G.rs.clr = true; if (m.then) { from = cur; cur = m.then; continue; } }
     let go = null; const T = {}, N = m.npc || {}; const leave = async (st, a) => {
       if (st.need && !st.need()) return talk(st.wait); const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
       if (late.length) { const c = await chooseOne(`아직 끝내지 않은 퀘스트가 ${late.length}개 있다.\n지금 넘어가면 다시 할 수 없다. 이야기를 진행할까?`, ['이야기를 진행한다', '조금 더 둘러본다']); if (c) return; } else if (st.ask) { const c = await chooseOne(st.ask, ['그래', '조금 더 둘러본다']); if (c) return; }

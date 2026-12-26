@@ -8,6 +8,7 @@ const [litC, LIT] = mk(VW, VH);          // 조명
 let [backC, B] = mk(VW, VH), [uiC, U] = mk(VW, VH); // 바깥 테두리 / UI
 const view = { k: 2, sw: VW, sh: VH, gx: 0, gy: 0, rot: false, cw: 0, ch: 0, dpr: 1, touch: false };
 // 저장은 localStorage와 IndexedDB 두 곳에 한다. 한쪽이 막히거나 지워져도 다른 쪽에서 되살린다
+var RE = null; // 저장 지점까지 되짚는 중인지
 var KV = { mem: {}, sum: {}, ls: true, db: null };
 function load(k) { let s = null; try { s = localStorage.getItem(k); } catch (e) { KV.ls = false; } try { return JSON.parse(s ?? KV.mem[k] ?? null); } catch (e) { return null; } }
 function store(k, v) { const s = JSON.stringify(v); KV.mem[k] = s; delete KV.sum[k]; try { localStorage.setItem(k, s); KV.ls = true; } catch (e) { KV.ls = false; try { localStorage.removeItem(k); } catch (_) { } } try { KV.db?.transaction('kv', 'readwrite').objectStore('kv').put(s, k); } catch (e) { KV.db = null; } }
@@ -16,7 +17,7 @@ const SAVES = ['ark.save', 'ark.s1', 'ark.s2', 'ark.s3'];
 function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.best || 0, done: s.h.done } : null; } return KV.sum[k]; }
 const newest = () => SAVES.filter(slotInfo).sort((a, b) => slotInfo(b).d - slotInfo(a).d)[0];
 const saveBlocked = () => !KV.ls && !KV.db;
-const opt = Object.assign({ fill: 0, bgm: 7, sfx: 8, shake: 1, spd: 1 }, load('ark.opt') || {});
+const opt = Object.assign({ fill: 0, bgm: 7, sfx: 8, shake: 1, vib: 1, spd: 1 }, load('ark.opt') || {});
 // 시작할 때 두 저장소를 맞춘다. 더 나중에 저장된 쪽이 이긴다
 function syncSaves() {
   return new Promise(ok => {
@@ -134,7 +135,7 @@ cvs.addEventListener('pointerdown', pd); cvs.addEventListener('pointermove', e =
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (inp.ptr.delete(e.pointerId)) ptrUpdate(); });
 cvs.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 let padPrev = {}; function pollPad() {
-  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean); if (!g) return; const b = i => g.buttons[i]?.pressed, s = { left: b(14) || g.axes[0] < -.4, right: b(15) || g.axes[0] > .4, up: b(12) || g.axes[1] < -.4, down: b(13) || g.axes[1] > .4, atk: b(2), heavy: b(3), jump: b(0), dodge: b(1), guard: b(4) || b(6), skill: b(5) || b(7), item: b(8), menu: b(9) };
+  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean); if (!g) return; if (g.buttons.some(b => b.pressed)) view.pad1 = 1; const b = i => g.buttons[i]?.pressed, s = { left: b(14) || g.axes[0] < -.4, right: b(15) || g.axes[0] > .4, up: b(12) || g.axes[1] < -.4, down: b(13) || g.axes[1] > .4, atk: b(2), heavy: b(3), jump: b(0), dodge: b(1), guard: b(4) || b(6), skill: b(5) || b(7), item: b(8), menu: b(9) };
   for (const a in s) { if (s[a] && !padPrev[a]) press(a); if (!s[a] && padPrev[a]) release(a); } padPrev = s;
 }
 let woke = 0; function wake() { AU.start(); if (view.touch && !woke) { woke = 1; fullscreen(); } }

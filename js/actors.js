@@ -8,19 +8,42 @@ const FXD = {
   num(g, f, cx) { const p = f.t / f.life, y = f.z - f.y - 26 * Math.min(1, p * 2.4) + (p > .4 ? 0 : 0); text(g, f.s, f.x - cx, y, f.c || 'w', f.big ? 11 : 9, 1); },
   icon(g, f, cx) { icon(g, f.n, f.x - 8 - cx, f.z - f.y - 8 - Math.min(4, f.t / 40 | 0)); }
 };
-const shake = (n, ms = 130) => { if (n >= G.shake || G.shakeT <= 0) G.shake = clamp(n, 1, 3); G.shakeT = Math.max(G.shakeT, ms); };
+// 화면 흔들림: 처음에 가장 크고 점점 잦아든다. 휴대폰에서는 세기에 맞춰 진동도 준다
+const shake = (n, ms = 130, buzz = 1) => { if (RE) return; ms *= n > 2 ? 1.35 : 1.15; if (n >= G.shake * (G.shakeT / (G.shakeM || 1)) || G.shakeT <= 0) { G.shake = clamp(n, 1, 4); G.shakeT = G.shakeM = ms; } if (buzz) haptic(ms >= 400 ? [70, 40, 55, 50, 35, 60, 20].slice(0, n > 2 ? 7 : 5) : n > 2 ? Math.min(70, 30 + ms / 8) : n > 1 ? 24 : 10); };
+let hapT = 0; const haptic = p => {
+  if (!opt.vib || RE || G.skip) return; const t = performance.now(), len = [].concat(p).reduce((a, b) => a + b, 0); if (t < hapT && len < 60) return; hapT = t + Math.max(70, len);
+  if (view.touch) { try { if (navigator.vibrate) navigator.vibrate(p); else iosTap(len > 60 ? 3 : 1); } catch (e) { } }
+  if (view.pad1) try { [...navigator.getGamepads()].find(g => g)?.vibrationActuator?.playEffect('dual-rumble', { duration: Math.min(500, len), strongMagnitude: Math.min(1, len / 120), weakMagnitude: Math.min(1, len / 60) })?.catch?.(() => { }); } catch (e) { }
+};
+// 아이폰 사파리는 진동 기능이 없어, 스위치를 건드릴 때 나는 가벼운 촉각을 빌려 쓴다 (되는 기종에서만)
+let iosL = null; const iosTap = n => { if (!iosL) { iosL = document.createElement('label'); iosL.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); iosL.append(i); document.body.append(iosL); } for (let k = 0; k < n; k++) setTimeout(() => iosL.click(), k * 90); };
 const stop = ms => { G.stop = Math.max(G.stop, ms); };
 // ───────── 공용 배우 ─────────
+const SITS = /^(sit|floor)/;
 class Actor {
   constructor(spr, x, z, o = {}) { Object.assign(this, { spr, x, z, y: 0, vx: 0, vz: 0, vy: 0, kx: 0, face: 1, anim: 'stand', at: 0, wpn: 'none', armed: false, flash: 0, sw: 20, speed: 1.1, hr: 7, ht: 24 }, o); this.mon = !!MONDATA[spr]; if (this.mon) { const m = MONDATA[spr]; this.sw = o.sw || m.w * .6; if (!o.anim) this.anim = 'idle'; } this.stepT = 0; }
-  set(a, re) { if (this.anim !== a || re) { this.anim = a; this.at = 0; this.fr = 0; } }
+  set(a, re) {
+    if (SITS.test(this.anim) && !SITS.test(a)) { const c = this.seat; this.seat = null; if (c) c.by = null; if (this.z0 !== undefined) { this.zo = this.z0; this.z0 = undefined; } if (!RE && !G.skip && /stand|idle|walk|run/.test(a)) this.rise = [this.anim.startsWith('floor') ? 'floordn' : 'sitdn', 270]; }
+    if (this.anim !== a || re) { this.anim = a; this.at = 0; this.fr = 0; } }
   frames() { return this.mon ? MONDATA[this.spr].anims[this.anim] : CD.anims[this.anim]; }
-  frame() { const A = this.frames(); if (!A) return 0; if (this.fix !== undefined && this.fix !== null) return A[0] + Math.min(A[1] - 1, this.fix); const ms = { walk: 110, run: 78, idle: 210, stand: 340, cast: 150, kneel: 400 }[this.anim] || 100; const i = this.at / ms * (this.anim === 'walk' || this.anim === 'run' ? (this.rate || 1) : 1) | 0; const loop = !/down|hurt|atk|heavy|dodge|guard|point/.test(this.anim); return A[0] + (loop ? i % A[1] : Math.min(i, A[1] - 1)); }
+  frame() { if (this.rise) { const R = CD.anims[this.rise[0]]; return R[0] + clamp(this.rise[1] / 90 | 0, 0, R[1] - 1); } const A = this.frames(); if (!A) return 0; if (this.fix !== undefined && this.fix !== null) return A[0] + Math.min(A[1] - 1, this.fix); const ms = { walk: 110, run: 78, idle: 210, stand: 340, sit: 620, floor: 620, sitdn: 95, floordn: 105, cast: 150, kneel: 400 }[this.anim] || 100; const i = this.at / ms * (this.anim === 'walk' || this.anim === 'run' ? (this.rate || 1) : 1) | 0; const loop = !/dn$|down|hurt|atk|heavy|dodge|guard|point/.test(this.anim); return A[0] + (loop ? i % A[1] : Math.min(i, A[1] - 1)); }
   tick(dt) {
-    this.at += dt; if (this.flash > 0) this.flash -= dt;
+    this.at += dt; if (this.flash > 0) this.flash -= dt; if (this.sitTick(dt)) return;
     if (this.brain && !G.freezeNPC) this.brain(dt);
     if (this.goto) this.stepTo(dt);
     if (/walk|run/.test(this.anim)) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = this.anim === 'run' ? 235 : 330; const scr = this.x - G.cam.x; if (scr > -10 && scr < 330) { if (this === G.player || this.loud) AU.step(ground(this.x, this.z)); if (this.anim === 'run') this.dust(-this.face * 5); } } }
+  }
+  // 앉는 중이거나 일어나는 중이면 그 동작이 끝날 때까지 다른 움직임을 미룬다
+  sitTick(dt) {
+    if (this.rise) { this.rise[1] -= dt; if (this.rise[1] <= 0) this.rise = null; return true; }
+    if (/dn$/.test(this.anim) && this.at >= CD.anims[this.anim][1] * (this.anim === 'sitdn' ? 95 : 105)) { this.anim = this.anim === 'sitdn' ? 'sit' : 'floor'; this.at = 0; } return false;
+  }
+  // 가까이에 빈 의자가 있으면 의자에, 없으면 바닥에 앉는다. now: 이미 앉아 있는 채로 시작
+  sitDown(now) {
+    if (SITS.test(this.anim)) return; now = now || RE || G.skip; this.fix = this.fixed = null; this.rise = null;
+    const c = G.props.filter(p => p.n === 'chair' && !p.by && Math.abs(p.x - this.x) < 34 && Math.abs(p.z - this.z) < 20).sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
+    const go = () => { if (c) { this.seat = c; c.by = this; this.z0 = this.zo; this.zo = 1; this.x = c.x; this.z = c.z; this.set(now ? 'sit' : 'sitdn', 1); if (c.dir) this.face = c.dir; } else this.set(now ? 'floor' : 'floordn', 1); if (now) this.at = Math.random() * 1200; };
+    if (c && !now && Math.hypot(c.x - this.x, c.z - this.z) > 3) { c.by = this; this.walkTo(c.x, c.z, .8).then(() => { if (!SITS.test(this.anim)) go(); }); } else go();
   }
   dust(dx = 0) { if (/dirt|sand|ash|snow|cave|grass|forest/.test(ground(this.x, this.z))) addFx('dust', this.x + dx, this.z + 1, 0); }
   stepTo(dt) {
@@ -37,7 +60,7 @@ class Actor {
       const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } const f = this.frame(), mt = CD.meta[this.spr][f], L = this.face < 0; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
       const bx = X - (Z >> 1), by = Y - (Z === 32 ? 30 : 22), wp = this.wpn, wi = wp !== 'none' && IMG[`char/w_${this.kid ? 'stick' : wp}.png`];
       const wd = (hx, hy, a) => { let k = Math.round(a / 15) % 24; if (L) k = (36 - k) % 24; g.drawImage(this.flash > 0 ? tinted(wi, this.flashC || '#f8f4ec') : wi, (k % 8) * 64, (k >> 3) * 64, 64, 64, X + Math.round(hx) * this.face - 32, Y + Math.round(hy) - 32, 64, 64); };
-      const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && !this.armed && !this.noBack && !/lie|down|sit/.test(this.anim);
+      const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && !this.armed && !this.noBack && !/lie|down|sit|floor/.test(this.anim) && !this.rise;
       if (this.aura) { const au = IMG['fx/aura.png']; if (au) g.drawImage(au, ((G.t / 90 | 0) % 4) * 48, 0, 48, 48, X - 24, Y - 38, 48, 48); }
       if (back) wd(3, -21, 128); if (show && !mt[3]) wd(mt[0], mt[1], mt[2]);
       g.drawImage(im, (f % CD.cols) * Z, ((f / CD.cols | 0) + (L ? CD.rows : 0)) * Z, Z, Z, bx, by, Z, Z);
@@ -64,7 +87,7 @@ class Hero extends Actor {
   tick(dt) {
     const D = this.D = derive(), s = dt / 1000; this.at += dt; this.flash -= dt; this.inv -= dt; this.focus -= dt; if (this.buff > 0) { this.buff -= dt; if (this.buff <= 0) this.aura = this.awake > 0; } if (this.awake > 0) { this.awake -= dt; this.hp = Math.min(D.hp, this.hp + D.hp * .05 * s); if (this.awake <= 0) this.aura = this.buff > 0; }
     if (this.st !== 'dead') { this.hp = Math.min(D.hp, this.hp + D.hpr * s); this.mp = Math.min(D.mp, this.mp + D.mpr * s); if (!/atk|heavy|dodge|guard/.test(this.st)) this.sp = Math.min(D.sp, this.sp + D.spr * s); }
-    if (G.controls) this.control(dt, D); else { if (this.st !== 'free' && this.st !== 'dead' && this.st !== 'down') { this.go('free', this.armed ? 'idle' : 'stand'); this.y = 0; } this.fix = this.fixed ?? null; if (this.goto) this.stepTo(dt); if (/walk|run/.test(this.anim)) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = this.anim === 'run' ? 235 : 340; AU.step(ground(this.x, this.z)); } } }
+    if (G.controls) { this.rise = null; this.control(dt, D); } else { if (this.st !== 'free' && this.st !== 'dead' && this.st !== 'down') { this.go('free', this.armed ? 'idle' : 'stand'); this.y = 0; } this.fix = this.fixed ?? null; if (this.sitTick(dt)) return; if (this.goto) this.stepTo(dt); if (/walk|run/.test(this.anim)) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = this.anim === 'run' ? 235 : 340; AU.step(ground(this.x, this.z)); } } }
     H.time += s;
   }
   use(n) { if (this.sp < n * .5) return false; this.sp = Math.max(0, this.sp - n); train('END', n * .012); return true; }
@@ -76,7 +99,7 @@ class Hero extends Actor {
     if (this.y > 0 || this.vy > 0) { this.y += this.vy * dt / 16.7; this.vy -= .26 * dt / 16.7; if (this.y <= 0) { this.y = 0; this.vy = 0; AU.fx('land'); this.dust(); if (this.st === 'jump' || this.st === 'jatk') this.go('free'); } }
     switch (this.st) {
       case 'free': {
-        const near = this.near = G.actors.find(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18);
+        const dist = a => Math.abs(a.x - this.x) + Math.abs(a.z - this.z) * 1.4 - (a.kind === 'item' ? 6 : 0); const near = this.near = G.actors.filter(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18).sort((a, b) => dist(a) - dist(b))[0];
         if (near && (peek('atk') || peek('ok'))) { flush(); near.talk(near); return; } if (peek('ok')) hit('ok');
         if (fight) {
           if (P.heavy !== 0 && know('heavy') && hit('heavy')) return this.startHeavy(D);
@@ -126,7 +149,7 @@ class Hero extends Actor {
     if (this.inv > 0) { if (this.st === 'dodge' && G.t - this.dodgeT < 190 && !this.pd) { this.pd = 1; setTimeout(() => this.pd = 0, 400); this.focus = 900; addFx('num', this.x, this.z, 36, { s: '반보', c: 'b' }); AU.tone(1320, .1, { type: 'sine', v: .09 }); train('AGI', 1.2); G.onEvade?.(e); } return 'miss'; }
     const front = (e.x - this.x) * this.face > -4;
     if (this.st === 'guard' && front && !o.unblock) {
-      if (this.gt < 140 + pf('guard') * 4) { AU.parry(); stop(80); shake(2, 110); this.flash = 70; this.flashC = '#f8dc74'; addFx('spark', this.x + this.face * 12, this.z, 18, { row: 0 }); addFx('num', this.x, this.z, 36, { s: '받아치기', c: 'y' }); this.sp = Math.min(D.sp, this.sp + 12); this.focus = 900; this.bind = 700; e.stagger?.(know('bind') ? 1300 : 850); if (know('third') && this.wpn === 'azure') { frost(e.x, e.z, 26, 9); AU.fx('ice'); e.hurtBy?.(this, Math.round(dmg * 1.6 + D.atk * 1.1), { kb: this.face * 3, hv: 1 }); } prof('guard', 5); G.onParry?.(e); return 'parry'; }
+      if (this.gt < 140 + pf('guard') * 4) { AU.parry(); stop(80); shake(2, 110, 0); haptic([14, 30, 26]); this.flash = 70; this.flashC = '#f8dc74'; addFx('spark', this.x + this.face * 12, this.z, 18, { row: 0 }); addFx('num', this.x, this.z, 36, { s: '받아치기', c: 'y' }); this.sp = Math.min(D.sp, this.sp + 12); this.focus = 900; this.bind = 700; e.stagger?.(know('bind') ? 1300 : 850); if (know('third') && this.wpn === 'azure') { frost(e.x, e.z, 26, 9); AU.fx('ice'); e.hurtBy?.(this, Math.round(dmg * 1.6 + D.atk * 1.1), { kb: this.face * 3, hv: 1 }); } prof('guard', 5); G.onParry?.(e); return 'parry'; }
       const c = 8 + dmg * .5; this.sp -= c * (1 - pf('guard') * .02); train('END', .4); AU.clang(); stop(45); shake(1, 90); this.kx = -this.face * 1.6; addFx('spark', this.x + this.face * 10, this.z, 16, { row: 1 }); prof('guard', 2); G.onGuard?.(e); if (this.sp <= 0) { this.sp = 0; this.go('hurt', 'hurt'); } this.hp -= Math.max(0, Math.round((dmg - D.def) * .18)); if (this.hp <= 0) this.die(); return 'guard';
     }
     const k = o.magic ? D.res : D.def; let d = Math.max(1, Math.round(dmg * rnd(.92, 1.08) - k * .6)); if (this.awake > 0) d = Math.ceil(d * .35); this.hp -= d; train('VIT', .5 + d * .03); this.flash = 80; this.flashC = '#cc5444'; this.inv = this.awake > 0 ? 200 : 460; AU.fx('hurt'); stop(o.hv ? 90 : 55); shake(o.hv ? 3 : 2, 150); addFx('spark', this.x, this.z, 16, { row: 1 }); addFx('num', this.x, this.z, 32, { s: d, c: 'r' }); G.onHurt?.();
@@ -249,7 +272,9 @@ const BR = {
 
 // 지도 위의 지점: 문, 게시판, 떨어진 물건
 class Spot extends Actor {
-  constructor(o) { super('spot', o.x, o.z, { ...o, noShadow: 1 }); this.spot = 1; }
-  set() { } tick(dt) { this.at += dt; if (this.kind === 'item' && Math.random() < .012) addFx('spark', this.x + rnd(-5, 5), this.z, 10, { row: 2 }); }
-  draw(g, cx) { const X = Math.round(this.x) - cx - 8, Y = Math.round(this.z); if (this.ic) { if (this.kind === 'item') icon(g, this.ic, X, Y - 15); else icon(g, this.ic, X, Y - 34 + (Math.sin(G.t / 260) * 1.6 | 0)); } if (this.mark && this.mark !== 'dots') icon(g, this.mark, X, Y - 52 + (Math.sin(G.t / 200) * 1.4 | 0)); }
+  constructor(o) { super('spot', o.x, o.z, { ...o, noShadow: o.kind !== 'item', sw: 14 }); this.spot = 1; }
+  set() { } tick(dt) { this.at += dt; }
+  // 3초에 한 번, 모서리에서 작은 빛 하나가 잠깐 켜졌다 사라진다
+  glint(g, x, y) { const t = (G.t + this.x * 37) % 3000; if (t > 480) return; const r = t < 110 || t > 370 ? 0 : t < 190 || t > 290 ? 1 : 2; g.globalAlpha = .75; g.fillStyle = '#fce4c8'; if (r) { g.globalAlpha = .4; g.fillRect(x - r, y, r * 2 + 1, 1); g.fillRect(x, y - r, 1, r * 2 + 1); g.globalAlpha = .85; } g.fillRect(x, y, 1, 1); g.globalAlpha = 1; }
+  draw(g, cx) { const X = Math.round(this.x) - cx - 8, Y = Math.round(this.z); if (this.ic) { if (this.kind === 'item') { icon(g, this.ic, X, Y - 15); this.glint(g, X + 12, Y - 11); } else icon(g, this.ic, X, Y - 34 + (Math.sin(G.t / 260) * 1.6 | 0)); } if (this.mark && this.mark !== 'dots') icon(g, this.mark, X, Y - 52 + (Math.sin(G.t / 200) * 1.4 | 0)); }
 }
