@@ -91,7 +91,7 @@ class Hero extends Actor {
     H.time += s;
   }
   use(n) { if (this.sp < n * .5) return false; this.sp = Math.max(0, this.sp - n); train('END', n * .012); return true; }
-  move(vx, vz, dt) { const k = dt / 16.7, b = G.bounds || [0, G.scene.w]; let nx = this.x + vx * k, nz = this.z + vz * k * .72; nx = clamp(nx, b[0] + 10, b[1] - 10); nz = clamp(nz, ZMIN, ZMAX); if (!solid(nx, this.z)) this.x = nx; if (!solid(this.x, nz)) this.z = nz; }
+  move(vx, vz, dt) { const k = dt / 16.7, b = G.bounds || [0, G.scene.w]; let nx = this.x + vx * k, nz = this.z + vz * k * .72; nx = clamp(nx, b[0] + 10, b[1] - 10); nz = clamp(nz, ZMIN, ZMAX); const q = solid(this.x, this.z); if (q || !solid(nx, this.z)) this.x = nx; if (q || !solid(this.x, nz)) this.z = nz; }
   control(dt, D) {
     const ax = (inp.down.right ? 1 : 0) - (inp.down.left ? 1 : 0), az = (inp.down.down ? 1 : 0) - (inp.down.up ? 1 : 0), fight = this.armed, P = G.perm || {}; this.fix = null;
     if (Math.abs(this.kx) > .05) { this.move(this.kx, 0, dt); this.kx *= Math.pow(.86, dt / 16.7); }
@@ -99,7 +99,7 @@ class Hero extends Actor {
     if (this.y > 0 || this.vy > 0) { this.y += this.vy * dt / 16.7; this.vy -= .26 * dt / 16.7; if (this.y <= 0) { this.y = 0; this.vy = 0; AU.fx('land'); this.dust(); if (this.st === 'jump' || this.st === 'jatk') this.go('free'); } }
     switch (this.st) {
       case 'free': {
-        const dist = a => Math.abs(a.x - this.x) + Math.abs(a.z - this.z) * 1.4 - (a.kind === 'item' ? 6 : 0); const near = this.near = G.actors.filter(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18).sort((a, b) => dist(a) - dist(b))[0];
+        const dist = a => Math.abs(a.x - this.x) + Math.abs(a.z - this.z) * 1.4 - (a.kind === 'item' ? 6 : 0); const near = this.near = hotNear(this) ? undefined : G.actors.filter(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18).sort((a, b) => dist(a) - dist(b))[0];
         if (near && (peek('atk') || peek('ok'))) { flush(); near.talk(near); return; } if (peek('ok')) hit('ok');
         if (fight) {
           if (P.heavy !== 0 && know('heavy') && hit('heavy')) return this.startHeavy(D);
@@ -201,6 +201,7 @@ class Foe extends Actor {
   get stunned() { return this.s === 'stag'; }
   stagger(ms) { if (this.boss && !this.canStag) ms *= .8; this.s = 'stag'; this.tm = ms; this.set('hurt'); this.trail = false; this.kx = sgn(this.x - G.player.x) * 1.6; }
   hurtBy(p, d, o) {
+    if (this.wild && !this.hot) rouse(this);
     if (this.onHit) { const r = this.onHit(p, d, o); if (r) return r; }
     const open = this.s === 'stag' || this.s === 'rec'; if (this.shell && !open && !o.hv && (p.x - this.x) * this.face > 0 && Math.random() < .8) return 'block';
     if (this.guard && !open && this.s !== 'act' && this.s !== 'wind' && Math.random() < this.guard) { this.set('guard'); this.s = 'grd'; this.tm = 320; return 'block'; }
@@ -208,13 +209,13 @@ class Foe extends Actor {
     if (this.hp <= 0) return this.die(p, o); if (this.idle) { this.set('hurt', 1); this.s = 'hurt'; this.tm = 160; return; }
     if (this.s === 'stag') return; if (P && !o.hv && (this.s === 'wind' || this.s === 'act')) return; if (!P || this.po > P || o.hv) { this.po = 0; this.s = 'hurt'; this.tm = o.hv ? 420 : 240; this.set('hurt', 1); this.trail = false; if (o.hv && !P) { this.vy = 2; this.y = .1; } } else if (this.s === 'idle') this.cdT = Math.min(this.cdT, 300);
   }
-  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) { const n = killXp(this); addFx('num', this.x, this.z, (this.mon ? Math.min(50, this.ht || 24) : 40) + 12, { s: '경험치 +' + n, c: 'y', life: 1200 }); gainXp(n, 'kill'); } questKill(this.qk || this.k); this.onDie?.(this); }
+  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) { const n = killXp(this); addFx('num', this.x, this.z, (this.mon ? Math.min(50, this.ht || 24) : 40) + 12, { s: '경험치 +' + n, c: 'y', life: 1200 }); gainXp(n, 'kill'); } questKill(this.qk || this.k); huntKill(this.k); this.onDie?.(this); }
   tick(dt) {
     this.at += dt; this.flash -= dt; this.tm -= dt; const k = dt / 16.7, P = G.player; this.fix = null; if (this.goto) { this.stepTo(dt); return; }
     if (Math.abs(this.kx) > .05) { this.push(this.kx * k, 0); this.kx *= Math.pow(.86, k); } if (this.y > 0 || this.vy > 0) { this.y += this.vy * k; this.vy -= .26 * k; if (this.y <= 0) { this.y = 0; this.vy = 0; } }
     if (this.s === 'dead') { if (this.tm < 450) this.blink = 1; if (this.tm <= 0 && !this.keep) this.gone = 1; if (this.keep) this.blink = 0; return; }
     if (this.ai) return this.ai(dt, k, P); if (!P || P.st === 'dead' || !G.controls || G.stopAI) { if (this.s !== 'hurt' && this.s !== 'stag') { this.set('idle'); this.s = 'idle'; this.trail = false; return; } }
-    if (this.idle) { if (this.s === 'hurt' && this.tm <= 0) { this.s = 'idle'; this.set('idle'); } return; }
+    if (this.wild && wildCalm(this, dt, k, P)) return; if (this.idle) { if (this.s === 'hurt' && this.tm <= 0) { this.s = 'idle'; this.set('idle'); } return; }
     if (this.cast && this.s === 'idle' && (this.castT = (this.castT ?? this.cast * .6) - dt) <= 0) { this.castT = this.cast * rnd(.8, 1.3); this.s = 'cast'; this.tm = 760; this.face = sgn(P.x - this.x); this.set(this.mon ? 'atk' : 'cast', 1); AU.fx('dragon'); const n = this.casts || 1; for (let i = 0; i < n; i++) zone(clamp(P.x + (i ? rnd(-70, 70) : 0), 20, G.scene.w - 20), clamp(P.z + (i ? rnd(-26, 26) : 0), 150, 218), 26, 10, 820 + i * 130, this.atk * .9, { hot: this.hot }); }
     this.think(dt, k, P);
   }
@@ -251,7 +252,7 @@ class Foe extends Actor {
 class Ally extends Actor {
   constructor(spr, x, z, o = {}) { super(spr, x, z, { armed: true, wpn: 'zen', slashC: 'steel', wlen: 20, dmg: 16, ...o }); this.s = 'idle'; this.cdT = 600; }
   tick(dt) {
-    if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.idle), e = es.sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
+    if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.idle && (!e.wild || e.hot)), e = es.sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
     if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < 44 && Math.abs(e.z - this.z) < 16) { e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
     const go = (x, z, v) => { const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz); if (d < 4) { this.set('idle'); return true; } this.x += dx / d * v * k; this.z = clamp(this.z + dz / d * v * k, ZMIN, ZMAX); if (Math.abs(dx) > 2) this.face = sgn(dx); this.set(v > 1.4 ? 'run' : 'walk'); };
     if (e) { const sd = this.x < e.x ? -1 : 1; if (go(e.x + sd * 24, e.z, 1.9) || (Math.abs(e.x - this.x) < 30 && Math.abs(e.z - this.z) < 8)) { this.face = sgn(e.x - this.x); if (this.cdT <= 0) { this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); } } } else if (Math.abs(P.x - this.x) > 34) go(P.x - P.face * 26, clamp(P.z - 8, ZMIN, ZMAX), 1.6); else { this.set('idle'); this.face = P.face; }

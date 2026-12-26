@@ -1,7 +1,7 @@
 'use strict';
 // ───────── 무대: 16×16 타일 바닥 + 원경 + 벽 + 소품 ─────────
-const TK = ['grass', 'forest', 'dirt', 'ash', 'sand', 'snow', 'cobble', 'cobsnow', 'slab', 'dark', 'wood', 'cave', 'ice', 'rug'];
-const FRG = { 'grass/dirt': 0, 'forest/dirt': 1, 'ash/dirt': 2, 'snow/cobsnow': 3, 'grass/cobble': 4, 'sand/grass': 5, 'grass/sand': 6 };
+const TK = ['grass', 'forest', 'dirt', 'ash', 'sand', 'snow', 'cobble', 'cobsnow', 'slab', 'dark', 'wood', 'cave', 'ice', 'rug', 'mud'];
+const FRG = { 'grass/dirt': 0, 'forest/dirt': 1, 'ash/dirt': 2, 'snow/cobsnow': 3, 'grass/cobble': 4, 'sand/grass': 5, 'grass/sand': 6, 'forest/mud': 7 };
 const GY = 132, ZMIN = 142, ZMAX = 226;
 const path = (a, b) => [a, a + '/' + b, b, b, b, b + '\\' + a, a], all = a => Array(7).fill(a);
 const AMB = { dim: '#d4c8e4', moon: '#a8a4dc', night: '#7a78b8', dusk: '#e8b8a0', cave: '#6a6a94', deep: '#54507c', ice: '#8ca4d8', indoor: '#e8d4bc', dark: '#8c80a0', arena: '#a8a8c4', fire: '#d89888' };
@@ -52,6 +52,24 @@ const SCN = {
   home: { w: 320, wall: 'w_home', g: all('wood'), amb: 'indoor', props: [['table', 160, 170], ['chair', 134, 172], ['bed', 270, 158], ['barrel', 30, 148]] },
   ratalley: { w: 320, wall: 'w_ratalley', g: all('dark'), amb: 'dark', step: 'cobble', props: [['crate', 40, 156], ['crate', 280, 152], ['barrel', 296, 208], ['crate', 24, 214]] }
 };
+// 넓은 들판: 소품을 길 양옆으로 흩어 놓는다 (자리는 늘 같다)
+const strew = (w, seed, back, front, gap = 130) => { const r = []; let s = seed * 7919 % 2147483647; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let x = 110; x < w - 80; x += gap * (.6 + R() * .8)) { r.push([back[R() * back.length | 0], Math.round(x), 146 + (R() * 9 | 0)]); if (front.length && R() < .62) r.push([front[R() * front.length | 0], Math.round(x + 40 + R() * 50), 223 + (R() * 3 | 0)]); } return r; };
+Object.assign(SCN, {
+  road: { w: 1600, far: 'far_day', wall: 'w_farm', g: path('grass', 'dirt'), props: [['sign', 84, 150], ...strew(1600, 11, ['hay', 'bush', 'crate', 'rock', 'hay', 'flower'], ['bush', 'tree', 'flower', 'hay'])] },
+  westwood: { w: 1920, far: 'far_mount', wall: 'w_forest', g: path('forest', 'dirt'), props: [['sign', 84, 150], ...strew(1920, 23, ['rock', 'bush', 'woodpile', 'rock', 'bush'], ['pine', 'bush', 'pine', 'rock'])] },
+  lakeside: { w: 1280, far: 'far_lake', wall: 'w_lake', g: ['grass', 'grass', 'grass/dirt', 'dirt', 'dirt\\grass', 'grass', 'grass'], props: [['sign', 84, 150], ['boat', 640, 150], ...strew(1280, 31, ['reed', 'rock', 'reed', 'flower'], ['reed', 'bush', 'flower', 'tree'], 110)] },
+  oldfort: { w: 1280, far: 'far_mount', wall: 'w_ruin', g: ['grass', 'slab', 'slab', 'slab', 'slab', 'grass', 'grass'], amb: 'dim', props: [['sign', 84, 150], ...strew(1280, 41, ['column', 'rubble', 'column', 'rock'], ['rubble', 'bush', 'column'], 120)] },
+  pit: { w: 1280, far: 'far_cave', wall: 'w_mine', g: ['cave', 'dirt', 'dirt', 'dirt', 'dirt', 'cave', 'cave'], amb: 'cave', step: 'cave', props: [['sign', 84, 150], ...strew(1280, 53, ['cartm', 'rockc', 'crate', 'rockc'], ['rockc', 'cartm'], 150)], light: [[100, 128, 1.2], [420, 120, 1.2], [740, 120, 1.2], [1060, 120, 1.2]] },
+  drains: { w: 960, wall: 'w_sewer', g: all('dark'), amb: 'dark', step: 'cobble', props: strew(960, 61, ['barrel', 'crate', 'rubble'], ['crate'], 170), light: [[160, 112, .9], [480, 112, .9], [800, 112, .9]] },
+  snowwood: { w: 1440, far: 'far_peak', wall: 'w_snowwood', g: ['snow', 'snow/cobsnow', 'cobsnow', 'cobsnow', 'cobsnow', 'cobsnow\\snow', 'snow'], snow: 1, step: 'snow', props: [['sign', 84, 150], ...strew(1440, 71, ['snowrock', 'snowpine', 'snowrock'], ['snowpine', 'snowrock'], 140)] },
+  islewood: { w: 1600, far: 'far_mount', wall: 'w_isle', g: path('grass', 'dirt'), props: [...strew(1600, 83, ['rock', 'bush', 'rock', 'flower'], ['tree', 'bush', 'tree'])] },
+  bog: { w: 1440, far: 'far_swamp', wall: 'w_swamp', g: ['forest', 'forest/mud', 'mud', 'mud', 'mud', 'mud\\forest', 'forest'], amb: 'dim', step: 'forest', props: [...strew(1440, 97, ['deadtree', 'reed', 'reed', 'rock'], ['reed', 'deadtree', 'bush'], 110)] },
+  bluff: { w: 1280, far: 'far_sea', wall: 'w_cliff', g: ['grass', 'grass/dirt', 'dirt', 'dirt', 'dirt\\grass', 'grass', 'grass'], props: [...strew(1280, 101, ['rock', 'nest', 'rock', 'bush'], ['rock', 'bush', 'nest'], 140)] },
+  port: { w: 960, far: 'far_sea', wall: 'w_port', g: all('cobble'), props: [['barrel', 150, 148], ['crate', 172, 150], ['boat', 420, 148], ['cart', 640, 158], ['crate', 820, 148], ['barrel', 842, 150], ['crate', 300, 222]] },
+  dunes: { w: 1600, far: 'far_desert', wall: 'w_desert', g: all('sand'), step: 'sand', props: [['sign', 84, 150], ...strew(1600, 113, ['cactus', 'rock', 'bones', 'cactus'], ['cactus', 'rock', 'bones'], 150)] },
+  crystals: { w: 1440, far: 'far_magic', wall: 'w_crystal', g: ['grass', 'grass/dirt', 'dirt', 'dirt', 'dirt\\grass', 'grass', 'grass'], amb: 'dim', props: [['sign', 84, 150], ...strew(1440, 127, ['crystal', 'rock', 'crystal', 'flower'], ['crystal', 'bush'], 140)] },
+  under: { w: 1280, wall: 'w_arena', g: all('slab'), amb: 'arena', step: 'slab', props: strew(1280, 131, ['rack', 'pillar', 'ironcage', 'crate'], ['ironcage', 'pillar'], 170), light: [[29, 62, .9], [329, 62, .9], [629, 62, .9], [929, 62, .9], [1229, 62, .9]] }
+});
 const PIL = { props: [['pillar', 90, 164], ['pillar', 200, 206], ['pillar', 300, 162], ['pillar', 400, 208], ['rockc', 250, 224], ['rockc', 150, 150]] };
 async function setScene(id, o = {}) {
   const s = SCN[id]; const files = ['bg/tiles.png']; if (s.far) files.push('bg/' + s.far + '.png'); if (s.wall) files.push('bg/' + s.wall + '.png');
@@ -63,7 +81,7 @@ async function setScene(id, o = {}) {
     g.drawImage(T, v * 16, row * 16, 16, 16, i * 16, j * 16, 16, 16);
     if (k === 'rug' && j < 7 && s.g[j - 1] !== 'rug') g.drawImage(T, 96, row * 16, 16, 2, i * 16, j * 16, 16, 2); if (k === 'rug' && j < 6 && s.g[j + 1] !== 'rug') g.drawImage(T, 112, row * 16 + 14, 16, 2, i * 16, j * 16 + 14, 16, 2);
   }
-  G.scene = { id, ...s, ground: c, amb: o.amb !== undefined ? o.amb : s.amb, snow: o.snow ?? s.snow }; G.props = props.map(([n, x, z, dir]) => ({ n, x, z, dir, d: PROPDATA[n] })); for (const c of G.props) if (c.n === 'chair' && !c.dir) { const t = G.props.filter(q => /table|desk|bed|bench/.test(q.n)).sort((a, b) => Math.hypot(a.x - c.x, (a.z - c.z) * 2) - Math.hypot(b.x - c.x, (b.z - c.z) * 2))[0]; c.dir = t && t.x < c.x ? -1 : 1; } G.shakeT = 0; G.actors = []; G.fx = []; G.player = null; G.boss = null; G.bossUI = null; G.timer = null; G.cam = { x: 0, tx: null, zoom: 1 }; G.goal = null; G.bounds = null; G.hint = null; G.stopAI = false; G.gray = 0; G.noHud = 0; G.slow = 1; G.noCombo = 0; G.count = null; G.gauge = null; G.caption = null; G.targets = null;
+  G.scene = { id, ...s, ground: c, amb: o.amb !== undefined ? o.amb : s.amb, snow: o.snow ?? s.snow }; G.props = props.map(([n, x, z, dir]) => ({ n, x, z, dir, d: PROPDATA[n] })); for (const c of G.props) if (c.n === 'chair' && !c.dir) { const t = G.props.filter(q => /table|desk|bed|bench/.test(q.n)).sort((a, b) => Math.hypot(a.x - c.x, (a.z - c.z) * 2) - Math.hypot(b.x - c.x, (b.z - c.z) * 2))[0]; c.dir = t && t.x < c.x ? -1 : 1; } G.shakeT = 0; G.actors = []; G.fx = []; G.player = null; G.boss = null; G.bossUI = null; G.timer = null; G.cam = { x: 0, tx: null, zoom: 1 }; G.goal = null; G.bounds = null; G.hint = null; G.stopAI = false; G.gray = 0; G.noHud = 0; G.slow = 1; G.noCombo = 0; G.count = null; G.gauge = null; G.caption = null; G.targets = null; G.wild = null;
 }
 function ground(x, z) { const s = G.scene; if (s.step) return s.step; const k = s.g[clamp((z - GY) / 16 | 0, 0, 6)]; return k.split(/[\/\\]/)[k.includes('\\') ? 0 : k.includes('/') ? 1 : 0]; }
 function solid(x, z, r = 5) { for (const p of G.props) if (p.d.sol && Math.abs(x - p.x) < p.d.sol + r && Math.abs(z - p.z + 2) < 6) return p; return null; }

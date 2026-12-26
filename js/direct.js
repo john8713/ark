@@ -77,8 +77,10 @@ async function fight0(o) {
   endFight(p); if (BT) BT.foes = null;
 }
 async function deathMenu() { G.dmenu = { i: 0 }; let r = -1; await until(() => { const m = G.dmenu; if (hit('up') || hit('down')) { m.i ^= 1; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < 2; i++) if (x > 96 && x < 224 && y > 128 + i * 28 && y < 152 + i * 28) { m.i = i; r = i; } if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.dmenu = null; return r; }
+// 고를 것이 많으면 칸을 좁혀 한 화면에 담는다
+const chY = n => n <= 4 ? [110, 28] : [240 - n * 25 - 8, 25];
 const chooseOne = (q, opts) => beat('choice', () => choose0(q, opts), async L => L.v ?? 0, v => ({ v }));
-async function choose0(q, opts) { const id = RUN; G.skip = false; endTalk(); G.choice = { q, opts, i: 0 }; flush(); let r = -1; await until(() => { const m = G.choice, n = opts.length; if (hit('up')) { m.i = (m.i + n - 1) % n; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % n; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0; i < n; i++) if (x > 60 && x < 260 && y > 110 + i * 28 && y < 134 + i * 28) r = m.i = i; if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.choice = null; chk(id); return r; }
+async function choose0(q, opts) { const id = RUN; G.skip = false; endTalk(); G.choice = { q, opts, i: 0 }; flush(); let r = -1; await until(() => { const m = G.choice, n = opts.length; if (hit('up')) { m.i = (m.i + n - 1) % n; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % n; AU.ui('move'); } for (const [x, y] of inp.taps.splice(0)) for (let i = 0, [Y, P] = chY(n); i < n; i++) if (x > 60 && x < 260 && y > Y + i * P && y < Y + 24 + i * P) r = m.i = i; if (hit('atk') || hit('ok')) r = m.i; return r >= 0; }); AU.ui('ok'); G.choice = null; chk(id); return r; }
 // ───────── 화면 위 UI (전부 이미지) ─────────
 function bar(g, n, x, y, w, h, v) { const im = IMG['ui/bar_' + n + '.png']; const q = Math.round(w * clamp(v, 0, 1)); if (!im || q <= 0) return; for (let i = 0; i < q; i += 8) g.drawImage(im, 0, 0, Math.min(8, q - i), h === 5 ? 5 : 3, x + i, y, Math.min(8, q - i), h); }
 function drawUI(dt) {
@@ -88,24 +90,25 @@ function drawUI(dt) {
     if (p.spFlash > 0) { p.spFlash -= dt; if ((G.t / 50 | 0) % 2) bar(g, 'lag', 41, 34, 73, 3, 1); } if (p.mpFlash > 0) { p.mpFlash -= dt; if ((G.t / 50 | 0) % 2) bar(g, 'lag', 41, 25, 73, 3, 1); }
     const wi = WPN[H.wpn].icon; if (wi) icon(g, wi, 16, 13); text(g, H.lv, 24, 29, 'g', 9, 1); if (H.pot) { icon(g, 'hp', 118, 24); text(g, H.pot, 133, 31, 'w', 9); } spr(g, 'ui/xpbar.png', 40, 41); bar(g, 'xp', 41, 42, 74, 3, H.xp / xpNeed(H.lv));
   }
+  drawStrip(g);
   if (G.boss && G.controls) { const b = G.boss; spr(g, 'ui/bossbar.png', 58, 222); b.lag = b.lag === undefined ? 1 : b.lag + (b.hp / b.mhp - b.lag) * Math.min(1, dt * .004); bar(g, 'lag', 66, 227, 188, 5, b.lag); bar(g, 'boss', 66, 227, 188, 5, b.hp / b.mhp); text(g, G.bossName, 160, 208, 'w', 11, 1); }
   if (G.timer !== null && G.timer !== undefined) { spr(g, 'ui/timer.png', 248, 4); const s = Math.max(0, G.timer), m = s / 60 | 0, q = s % 60 | 0; text(g, String(m).padStart(2, '0') + ':' + String(q).padStart(2, '0'), 280, 8, s < 61 ? 'r' : 'w', 11, 1); }
-  if (G.obj && G.controls) { G.obj.t += dt; const w = textW(G.obj.s), arm = p?.armed, y = G.timer != null ? 27 : arm && w > 160 ? 44 : 6, X = arm ? 312 - w / 2 : 160; if (G.obj.t > 0) { spr(g, 'ui/ribbon.png', Math.min(X - 100, 120), y); text(g, G.obj.s, X, y + 3, 'y', 11, 1); } }
-  const nr = G.controls && p && p.near; if (nr) { const s = keyName('atk').replace(' 버튼', '') + ': ' + (nr.label || '말을 건다'), w = textW(s); nine(g, 'slot_on', 160 - w / 2 - 10, 212, w + 20, 21); text(g, s, 160, 216, 'w', 11, 1); }
+  if (G.obj && G.controls) { G.obj.t += dt; const w = textW(G.obj.s), arm = p?.armed, y = G.timer != null ? 27 : arm && w > 160 ? 44 : 6, X = arm ? 312 - w / 2 : 160; if (G.obj.t > 0) { spr(g, 'ui/ribbon.png', Math.min(X - 100, 120), y); text(g, G.obj.s, X, y, 'y', 11, 1); } }
+  const nr = G.controls && p && p.near; if (nr) { const s = keyName('atk').replace(' 버튼', '') + ': ' + (nr.label || '말을 건다'), w = textW(s); nine(g, 'slot_on', 160 - w / 2 - 10, 212, w + 20, 21); text(g, s, 160, 214, 'w', 11, 1); }
   if (G.hint && G.controls) G.hint.t = (G.hint.t || 0) + dt;
-  if (G.hint && G.controls && !nr && !(G.boss && !G.hint.btn && G.hint.t > 7000)) { const w = textW(G.hint.s); const y = G.boss ? 188 : 216; nine(g, 'slot', 160 - w / 2 - 10, y - 4, w + 20, 21); text(g, G.hint.s, 160, y, 'w', 11, 1); }
+  if (G.hint && G.controls && !nr && !(G.boss && !G.hint.btn && G.hint.t > 7000)) { const w = textW(G.hint.s); const y = G.boss ? 188 : 216; nine(g, 'slot', 160 - w / 2 - 10, y - 4, w + 20, 21); text(g, G.hint.s, 160, y - 2, 'w', 11, 1); }
   if (G.gauge) { const q = G.gauge; spr(g, 'ui/gauge.png', 98, 120); spr(g, 'ui/needle.png', 98 + q.v * 118 - 1, 114); }
   if (G.count) { nine(g, 'win', 116, 44, 88, 36); text(g, G.count[0], 160, 49, 'd', 9, 1); text(g, G.count[1], 160, 61, 'y', 11, 1); }
   toasts.forEach((t, i) => { t.t += dt; const x = t.t < 160 ? 4 - (1 - t.t / 160) * 60 | 0 : 4; text(g, t.s, x + 4, 52 + i * 15, t.c, 11); }); while (toasts.length && toasts[0].t > 2400) toasts.shift();
   if (DLG.on) {
     spr(g, 'ui/dialog.png', 8, 168); DLG.acc = (DLG.acc || 0) + dt; while (DLG.acc > DLG.sp && DLG.n < DLG.len) { DLG.acc -= DLG.sp; DLG.n++; const c = DLG.lines.join('')[DLG.n - 1]; if (/[.…?!,]/.test(c)) DLG.acc -= DLG.sp * 4; else if (DLG.pitch && DLG.n % 2 && c !== ' ') AU.talk(DLG.pitch); } if (DLG.n >= DLG.len) DLG.acc = 0;
     let n = DLG.n; const y0 = DLG.narr ? 202 - DLG.lines.length * 8 : 180; DLG.lines.slice(0, 3).forEach((l, i) => { const s = l.slice(0, Math.max(0, n)); n -= l.length; if (DLG.narr) text(g, s, 160 - (textW(l) >> 1), y0 + i * 16, 'w'); else text(g, s, 20, y0 + i * 16, 'w'); });
-    if (DLG.name) { const w = Math.max(60, textW(DLG.name) + 26), x = DLG.side === 'L' ? 14 : 306 - w; const im = IMG['ui/name.png']; if (im) { g.drawImage(im, 0, 0, 12, 20, x, 155, 12, 20); for (let i = 12; i < w - 12; i++) g.drawImage(im, 20, 0, 1, 20, x + i, 155, 1, 20); g.drawImage(im, 80, 0, 12, 20, x + w - 12, 155, 12, 20); } text(g, DLG.name, x + w / 2, 159, 'y', 11, 1); }
+    if (DLG.name) { const w = Math.max(60, textW(DLG.name) + 26), x = DLG.side === 'L' ? 14 : 306 - w; const im = IMG['ui/name.png']; if (im) { g.drawImage(im, 0, 0, 12, 20, x, 155, 12, 20); for (let i = 12; i < w - 12; i++) g.drawImage(im, 20, 0, 1, 20, x + i, 155, 1, 20); g.drawImage(im, 80, 0, 12, 20, x + w - 12, 155, 12, 20); } text(g, DLG.name, x + (w + 1) / 2, 156, 'y', 11, 1); }
     if (DLG.n >= DLG.len) icon(g, 'down', 290, 217 + ((G.t / 260 | 0) % 2));
   }
-  if (G.caption) { const c = G.caption; c.t += dt; if (c.t > 160) { const w = Math.max(...c.l.map(l => textW(l))) + 28, h = c.l.length * 17 + 12, y = 100 - (h >> 1); nine(g, 'win', 160 - (w >> 1), y, w, h); c.l.forEach((l, i) => text(g, l, 160, y + 7 + i * 17, 'w', 11, 1)); } }
-  if (G.choice) { const c = G.choice; g.globalAlpha = .55; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; wrap(c.q, 280).forEach((l, i) => text(g, l, 160, 70 + i * 16, 'w', 11, 1)); c.opts.forEach((o, i) => { nine(g, i === c.i ? 'slot_on' : 'slot', 60, 110 + i * 28, 200, 24); text(g, o, 160, 116 + i * 28, i === c.i ? 'y' : 'w', 11, 1); }); }
-  if (G.dmenu) { g.globalAlpha = .7; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; text(g, '쓰러졌다', 160, 80, 'r', 11, 1); spr(g, 'ui/rule.png', 100, 100);['다시 일어선다', '타이틀로'].forEach((s, i) => { nine(g, i === G.dmenu.i ? 'slot_on' : 'slot', 96, 128 + i * 28, 128, 24); text(g, s, 160, 134 + i * 28, i === G.dmenu.i ? 'y' : 'w', 11, 1); }); }
+  if (G.caption) { const c = G.caption; c.t += dt; if (c.t > 160) { const w = Math.max(...c.l.map(l => textW(l))) + 28, h = c.l.length * 17 + 12, y = 100 - (h >> 1); nine(g, 'win', 160 - (w >> 1), y, w, h); c.l.forEach((l, i) => text(g, l, 160, y + 6 + i * 17, 'w', 11, 1)); } }
+  if (G.choice) { const c = G.choice; g.globalAlpha = .55; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; const [cy, cp] = chY(c.opts.length); wrap(c.q, 280).forEach((l, i) => text(g, l, 160, cy - 40 + i * 16, 'w', 11, 1)); c.opts.forEach((o, i) => { nine(g, i === c.i ? 'slot_on' : 'slot', 60, cy + i * cp, 200, 24); text(g, o, 160, cy + 3 + i * cp, i === c.i ? 'y' : 'w', 11, 1); }); }
+  if (G.dmenu) { g.globalAlpha = .7; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; text(g, '쓰러졌다', 160, 80, 'r', 11, 1); spr(g, 'ui/rule.png', 100, 100);['다시 일어선다', '타이틀로'].forEach((s, i) => { nine(g, i === G.dmenu.i ? 'slot_on' : 'slot', 96, 128 + i * 28, 128, 24); text(g, s, 160, 131 + i * 28, i === G.dmenu.i ? 'y' : 'w', 11, 1); }); }
   g.restore();
 }
 function drawTouch() {

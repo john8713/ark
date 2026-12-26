@@ -8,10 +8,10 @@ async function startGame() {
         try { await c.scenes[H.sc](); chk(id); if (RE) reEnd(); } catch (e) { if (!RE || e instanceof Abort) throw e; console.error('resume', e); hput(RE.r.h0); RE = null; H.sc--; continue; }
         endTalk(); if (G.fade < 1) await fade(1, 350); }
     }
-    H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = CHAPTERS.length; BT = null; saveGame(); await ending();
+    H.ch = CHAPTERS.length - 1; H.sc = CHAPTERS[H.ch].scenes.length - 1; H.done = CHAPTERS.length; BT = null; saveGame(); await ending();
   } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); toTitle(); } }
 }
-async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('세 번째 이야기는 여기까지다.', 3400); await caption('아크 레이든의 이야기는 아직 끝나지 않았다.', 3400); toTitle(); }
+async function ending() { G.fade = 1; G.scene = null; G.actors = []; G.player = null; G.roam = null; G.wild = null; AU.play('sad'); await wait(700); await caption('세 번째 이야기는 여기까지다.', 3400); await caption('아크 레이든의 이야기는 아직 끝나지 않았다.', 3400); toTitle(); }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 function update(dt) {
   G.t += dt; autoSave(dt); pollPad(); if (G.mode === 'title') { titleTick(dt); return; }

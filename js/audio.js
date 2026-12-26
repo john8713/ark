@@ -40,7 +40,7 @@ const NN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, NOTE = s => { const m 
 const CH = { M: [0, 4, 7], m: [0, 3, 7], s: [0, 5, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], d: [0, 3, 6], '7': [0, 4, 7, 10] };
 const c4 = s => s.split(' ').map(x => { const m = /^([A-G][#b]?)(.*)$/.exec(x); return [m[1] + '3', m[2] || 'M']; });
 // 배경음악 파일(assets/music). 못 받으면 위의 합성 연주로 대신한다
-const MUS = Object.fromEntries('title village city academy train battle boss tension dread sad tea cave dragon night island snow sneak'.split(' ').map(k => [k, 1]));
+const MUS = Object.fromEntries('title village city academy train battle boss tension dread sad tea cave dragon night island snow sneak field desert'.split(' ').map(k => [k, 1]));
 Object.assign(AU, {
   // 재생기 두 대를 번갈아 써서 곡을 부드럽게 넘긴다. 첫 터치 때 함께 켜야 아이폰에서도 소리가 난다
   deck() {
