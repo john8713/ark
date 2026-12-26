@@ -4,12 +4,12 @@ async function startGame() {
   try {
     for (; H.ch < CHAPTERS.length; H.ch++, H.sc = 0) {
       const c = CHAPTERS[H.ch]; if (H.sc === 0) { H.best = Math.max(H.best, H.ch); for (const k in H.q) if (H.q[k].s === 1 || H.q[k].s === 2) H.q[k].s = 4; const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(H.ch + 1, c.name, c.part); }
-      for (; H.sc < c.scenes.length; H.sc++) { saveGame(); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; await c.scenes[H.sc](); chk(id); endTalk(); if (G.fade < 1) await fade(1, 350); }
+      for (; H.sc < c.scenes.length; H.sc++) { saveGame(); toast(saveBlocked() ? '저장하지 못했다' : '자동 저장', 'd'); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; await c.scenes[H.sc](); chk(id); endTalk(); if (G.fade < 1) await fade(1, 350); }
     }
-    H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = 1; saveGame(); await ending();
+    H.ch = CHAPTERS.length - 1; H.sc = 0; H.done = CHAPTERS.length; saveGame(); await ending();
   } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); toTitle(); } }
 }
-async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('두 번째 이야기는 여기까지다.', 3400); await caption('다음 이야기, ‘모래시계의 시간’으로 이어진다.', 3400); toTitle(); }
+async function ending() { G.fade = 1; G.scene = null; AU.play('sad'); await wait(700); await caption('세 번째 이야기는 여기까지다.', 3400); await caption('아크 레이든의 이야기는 아직 끝나지 않았다.', 3400); toTitle(); }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 function update(dt) {
   G.t += dt; pollPad(); if (G.mode === 'title') { titleTick(dt); return; }
@@ -30,8 +30,9 @@ function render(dt) {
 function drawCard(dt) { const c = G.card; c.t += dt; const g = U; g.save(); g.translate(view.gx, view.gy); if (c.t > 200) { spr(g, 'ui/emblem.png', 40, 0); if (c.part) { text(g, c.part[0], 160, 60, 'g', 11, 1); text(g, c.part[1], 160, 76, 'w', 11, 1); } text(g, '제' + c.no + '장', 160, 104, 'd', 11, 1); text(g, c.title, 160, 122, 'y', 11, 1); if (c.t > 500) spr(g, 'ui/rule.png', 100, 142); } g.restore(); }
 function loop(t) { requestAnimationFrame(loop); let dt = Math.min(100, t - last); last = t; acc += dt * (window.__fast || 1); let n = 0; while (acc >= STEP && n < 5 * (window.__fast || 1)) { update(STEP); acc -= STEP; n++; } if (acc > STEP * 5) acc = 0; render(dt); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); document.addEventListener('visibilitychange', () => { if (AU.ctx) document.hidden ? AU.ctx.suspend() : AU.ctx.resume(); if (document.hidden && G.mode === 'game' && G.controls && !window.__fast) openMenu(); });
+for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (G.mode === 'game' && (e === 'pagehide' || document.hidden)) saveGame(); }, true);
 (async () => {
   resize(); const ui = Object.keys(UIDATA.ui).map(n => 'ui/' + n + '.png'); await need([...ui, FONTDATA[11].img, FONTDATA[9].img, 'bg/far_night.png']); need(['spark', 'dust', 'shadow', 'light', 'aura', 'slash_wood_11', 'slash_wood_16', 'slash_steel_16', 'slash_steel_20', 'slash_steel_23', 'slash_ice_23', 'slash_ice_16', 'slash_dark_16'].map(n => 'fx/' + n + '.png')); need(Object.keys(WEAPS()).map(n => `char/w_${n}.png`));
-  need(['ark8', 'ark13', 'ark13s', 'ark13o', 'ark13v', 'ark14', 'ark15', 'ark16'].map(sheet)); loadGame(); toTitle(); view.dirty = true; requestAnimationFrame(t => { last = t; loop(t); });
+  need(['ark8', 'ark13', 'ark13s', 'ark13o', 'ark13v', 'ark14', 'ark15', 'ark16', 'ark18', 'ark20'].map(sheet)); await syncSaves(); loadGame(newest()); toTitle(); view.dirty = true; requestAnimationFrame(t => { last = t; loop(t); });
 })();
-function WEAPS() { const o = {}; for (const n of ['wood', 'iron', 'black', 'two', 'azure', 'rapier', 'dual', 'dagger', 'club', 'zen', 'levian', 'crack', 'stick']) o[n] = 1; return o; }
+function WEAPS() { const o = {}; for (const n of ['wood', 'iron', 'black', 'two', 'azure', 'rapier', 'dual', 'dagger', 'club', 'spear', 'gspear', 'gsword', 'axe', 'curved', 'flame', 'stein', 'zen', 'levian', 'crack', 'stick']) o[n] = 1; return o; }

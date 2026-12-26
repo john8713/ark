@@ -7,9 +7,27 @@ const [worldC, W] = mk(VW, VH);          // 게임 세계
 const [litC, LIT] = mk(VW, VH);          // 조명
 let [backC, B] = mk(VW, VH), [uiC, U] = mk(VW, VH); // 바깥 테두리 / UI
 const view = { k: 2, sw: VW, sh: VH, gx: 0, gy: 0, rot: false, cw: 0, ch: 0, dpr: 1, touch: false };
+// 저장은 localStorage와 IndexedDB 두 곳에 한다. 한쪽이 막히거나 지워져도 다른 쪽에서 되살린다
+var KV = { mem: {}, sum: {}, ls: true, db: null };
+function load(k) { let s = null; try { s = localStorage.getItem(k); } catch (e) { KV.ls = false; } try { return JSON.parse(s ?? KV.mem[k] ?? null); } catch (e) { return null; } }
+function store(k, v) { const s = JSON.stringify(v); KV.mem[k] = s; delete KV.sum[k]; try { localStorage.setItem(k, s); KV.ls = true; } catch (e) { KV.ls = false; try { localStorage.removeItem(k); } catch (_) { } } try { KV.db?.transaction('kv', 'readwrite').objectStore('kv').put(s, k); } catch (e) { KV.db = null; } }
+const SAVES = ['ark.save', 'ark.s1', 'ark.s2', 'ark.s3'];
+// 저장 칸에 보여 줄 요약. 화면을 그릴 때마다 전체 기록을 풀지 않도록 기억해 둔다
+function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.best || 0, done: s.h.done } : null; } return KV.sum[k]; }
+const newest = () => SAVES.filter(slotInfo).sort((a, b) => slotInfo(b).d - slotInfo(a).d)[0];
+const saveBlocked = () => !KV.ls && !KV.db;
 const opt = Object.assign({ fill: 0, bgm: 7, sfx: 8, shake: 1, spd: 1 }, load('ark.opt') || {});
-function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+// 시작할 때 두 저장소를 맞춘다. 더 나중에 저장된 쪽이 이긴다
+function syncSaves() {
+  return new Promise(ok => {
+    let end = 0; const fin = () => { if (!end) { end = 1; ok(); } }; setTimeout(fin, 1500); try { localStorage.setItem('ark.t', '1'); localStorage.removeItem('ark.t'); } catch (e) { KV.ls = false; }
+    try {
+      const r = indexedDB.open('ark', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = fin; r.onsuccess = () => {
+        const db = r.result, got = {}, t = db.transaction('kv').objectStore('kv'); let n = 0; const keys = [...SAVES, 'ark.opt']; for (const k of keys) { const q = t.get(k); q.onsuccess = q.onerror = () => { got[k] = q.result; if (++n < keys.length) return; if (end) { KV.db = db; return; } for (const k of keys) { const a = load(k), b = got[k] ? JSON.parse(got[k]) : null; if (b && (!a || (b.d || 0) > (a.d || 0))) { KV.mem[k] = got[k]; try { localStorage.setItem(k, got[k]); } catch (e) { KV.ls = false; } } KV.sum = {}; } KV.db = db; for (const k of keys) { const a = load(k); if (a) store(k, a); } const o = load('ark.opt'); if (o) Object.assign(opt, o); fin(); }; }
+      };
+    } catch (e) { fin(); }
+  });
+}
 view.touch = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(location.search);
 function resize() {
   const iw = innerWidth, ih = innerHeight; view.dpr = window.devicePixelRatio || 1;
@@ -76,7 +94,7 @@ function nine(g, n, x, y, w, h) {
 // ───────── 입력: 120ms 버퍼 ─────────
 const BUF = 120;
 const inp = { down: {}, at: {}, tap: null, taps: [], ptr: new Map() };
-const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'heavy', KeyX: 'heavy', Space: 'jump', KeyL: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyI: 'guard', KeyV: 'guard', KeyU: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'item', Escape: 'menu', KeyM: 'menu', Tab: 'menu', KeyT: 'quest', KeyO: 'quest', Enter: 'ok' };
+const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'atk', KeyZ: 'atk', KeyS: 'heavy', KeyX: 'heavy', Space: 'jump', KeyD: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyW: 'guard', KeyV: 'guard', KeyE: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'item', Escape: 'menu', KeyM: 'menu', Tab: 'menu', KeyT: 'quest', KeyO: 'quest', Enter: 'ok' };
 function press(a) { if (!inp.down[a]) { inp.at[a] = performance.now(); } inp.down[a] = 1; }
 function release(a) { inp.down[a] = 0; }
 function hit(a, w = BUF) { if (inp.at[a] && performance.now() - inp.at[a] < w) { inp.at[a] = 0; return true; } return false; }

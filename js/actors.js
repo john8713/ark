@@ -92,7 +92,7 @@ class Hero extends Actor {
       }
       case 'jump': if (ax || az) { this.move(ax * 1.5 * D.mspd, az * 1.2, dt); if (ax) this.face = ax; } this.set('jump'); this.fix = this.vy > 0 ? 0 : 1; if (fight && hit('atk')) { this.go('jatk', 'jatk'); AU.swing(WPN[this.wpn].cls); } break;
       case 'atk1': case 'atk2': case 'atk3': case 'jatk': this.swing(dt, D); break;
-      case 'charge': { this.ft += dt; this.fix = this.ft < 70 ? 0 : 1; const full = 620; if (this.ft > full && !this.chg) { this.chg = 1; AU.tone(990, .08, { v: .05 }); addFx('spark', this.x + this.face * -4, this.z, 38, { row: 0 }); } if (ax) this.face = ax; if ((!inp.down.heavy && this.ft > 110) || this.ft > 2400) { const mul = this.ft > full ? 1.45 : 1; G.onRelease?.(this.ft); this.go('heavy', 'heavy'); this.fi = 2; this.mul = mul; AU.swing(WPN[this.wpn].cls === 'wood' ? 'wood' : 'great'); } if (P.dodge !== 0 && hit('dodge')) this.startDodge(ax, az, D); break; }
+      case 'charge': { this.ft += dt; this.fix = this.ft < 70 ? 0 : 1; const full = 620; if (this.ft > full && !this.chg) { this.chg = 1; AU.tone(990, .08, { v: .05 }); addFx('spark', this.x + this.face * -4, this.z, 38, { row: 0 }); } if (ax) this.face = ax; if ((!inp.down.heavy && this.ft > 110) || this.ft > 2400) { const mul = this.ft > full ? 1.45 : 1; G.onRelease?.(this.ft); this.go('heavy', 'heavy'); this.fi = 2; this.mul = mul; if (mul > 1) borea(this, D); AU.swing(WPN[this.wpn].cls === 'wood' ? 'wood' : 'great'); } if (P.dodge !== 0 && hit('dodge')) this.startDodge(ax, az, D); break; }
       case 'heavy': this.swing(dt, D); break;
       case 'dodge': { this.ft += dt; const T = 330, p = this.ft / T; this.fix = Math.min(3, p * 4 | 0); this.move(this.dx * 3.3 * (1 - p * .55) * D.mspd, this.dz * 3 * (1 - p * .55), dt); if (p >= 1) { this.dust(); this.go('free'); } break; }
       case 'guard': this.gt += dt; if (ax) this.face = ax; if (!inp.down.guard || this.sp <= 0) this.go('free'); else if (know('heavy') && hit('atk') && this.bind > 0) this.startAtk('atk3', D); this.bind -= dt; break;
@@ -126,7 +126,7 @@ class Hero extends Actor {
     if (this.inv > 0) { if (this.st === 'dodge' && G.t - this.dodgeT < 190 && !this.pd) { this.pd = 1; setTimeout(() => this.pd = 0, 400); this.focus = 900; addFx('num', this.x, this.z, 36, { s: '반보', c: 'b' }); AU.tone(1320, .1, { type: 'sine', v: .09 }); train('AGI', 1.2); G.onEvade?.(e); } return 'miss'; }
     const front = (e.x - this.x) * this.face > -4;
     if (this.st === 'guard' && front && !o.unblock) {
-      if (this.gt < 140 + pf('guard') * 4) { AU.parry(); stop(80); shake(2, 110); this.flash = 70; this.flashC = '#f8dc74'; addFx('spark', this.x + this.face * 12, this.z, 18, { row: 0 }); addFx('num', this.x, this.z, 36, { s: '받아치기', c: 'y' }); this.sp = Math.min(D.sp, this.sp + 12); this.focus = 900; this.bind = 700; e.stagger?.(know('bind') ? 1300 : 850); prof('guard', 5); G.onParry?.(e); return 'parry'; }
+      if (this.gt < 140 + pf('guard') * 4) { AU.parry(); stop(80); shake(2, 110); this.flash = 70; this.flashC = '#f8dc74'; addFx('spark', this.x + this.face * 12, this.z, 18, { row: 0 }); addFx('num', this.x, this.z, 36, { s: '받아치기', c: 'y' }); this.sp = Math.min(D.sp, this.sp + 12); this.focus = 900; this.bind = 700; e.stagger?.(know('bind') ? 1300 : 850); if (know('third') && this.wpn === 'azure') { frost(e.x, e.z, 26, 9); AU.fx('ice'); e.hurtBy?.(this, Math.round(dmg * 1.6 + D.atk * 1.1), { kb: this.face * 3, hv: 1 }); } prof('guard', 5); G.onParry?.(e); return 'parry'; }
       const c = 8 + dmg * .5; this.sp -= c * (1 - pf('guard') * .02); train('END', .4); AU.clang(); stop(45); shake(1, 90); this.kx = -this.face * 1.6; addFx('spark', this.x + this.face * 10, this.z, 16, { row: 1 }); prof('guard', 2); G.onGuard?.(e); if (this.sp <= 0) { this.sp = 0; this.go('hurt', 'hurt'); } this.hp -= Math.max(0, Math.round((dmg - D.def) * .18)); if (this.hp <= 0) this.die(); return 'guard';
     }
     const k = o.magic ? D.res : D.def; let d = Math.max(1, Math.round(dmg * rnd(.92, 1.08) - k * .6)); if (this.awake > 0) d = Math.ceil(d * .35); this.hp -= d; train('VIT', .5 + d * .03); this.flash = 80; this.flashC = '#cc5444'; this.inv = this.awake > 0 ? 200 : 460; AU.fx('hurt'); stop(o.hv ? 90 : 55); shake(o.hv ? 3 : 2, 150); addFx('spark', this.x, this.z, 16, { row: 1 }); addFx('num', this.x, this.z, 32, { s: d, c: 'r' }); G.onHurt?.();
@@ -136,6 +136,17 @@ class Hero extends Actor {
   }
   awaken(ms) { this.awake = ms; this.aura = 1; this.flash = 110; this.flashC = '#78bce4'; AU.fx('dragon'); shake(2, 260); this.inv = 500; }
   die() { this.hp = 0; this.go('dead', 'down'); this.awake = 0; this.aura = 0; AU.fx('thud'); G.onDeath?.(); }
+}
+// 보레아스의 칙령: 이야기에서 깨우친 검식을 실제로 쓴다
+function frost(x, z, rx, rz) { G.fx.push({ z: 143, t: 0, life: 900, draw(g, cx) { const k = this.t / 900; g.fillStyle = k < .15 ? '#f8f4ec' : k < .5 ? '#b4e4f4' : '#4c8cc4'; for (let j = -rz; j <= rz; j += 2) { const w = rx * Math.sqrt(1 - (j / (rz + 1)) ** 2) | 0; for (let i = -w + ((j & 2) ? 2 : 0); i < w; i += 5) if (((i * 7 + j * 13) & 15) / 16 > k - .1) g.fillRect(Math.round(x - cx) + i, z + j, 3, 1); } } }); for (let i = 0; i < 5; i++) addFx('spark', x + rnd(-rx, rx), z + rnd(-rz, rz), 6, { row: 2 }); }
+function borea(p, D) {
+  if (!know('first') || p.wpn !== 'azure') return; if (p.mp < 9) { p.mpFlash = 300; return; } p.mp -= 9; const two = know('second') && p.buff > 0; AU.fx('ice'); flash(40, '#b4e4f4'); shake(2, 200); prof('dragon', 1); train('MCT', .8);
+  setTimeout(() => { if (G.player !== p || p.st === 'dead') return; if (two) frost(p.x, p.z, 96, 30); else for (let i = 0; i < 5; i++) frost(p.x + p.face * (26 + i * 30), p.z, 18, 5); for (const e of [...G.actors]) { if (e === p || !(e instanceof Foe) || e.dead) continue; const dx = (e.x - p.x) * p.face, dz = Math.abs(e.z - p.z); if (two ? Math.hypot(dx, dz * 2.4) < 100 + e.hr : dx > -6 && dx < 165 + e.hr && dz < 17) { const d = Math.round(D.atk * (two ? 1.7 : 1.9) * rnd(.94, 1.06)); if (e.hurtBy(p, d, { kb: p.face * 3, hv: 1 }) !== 'block') addFx('num', e.x, e.z, 34, { s: d, c: 'b' }); } } }, 90);
+}
+// 바닥에 먼저 표시가 뜨고, 잠시 뒤 터지는 공격
+function zone(x, z, rx, rz, ms, dmg, o = {}) {
+  G.fx.push({ z: 142, t: 0, life: ms + 240, id: 'zone', draw(g, cx) { const on = this.t >= ms, k = Math.min(1, this.t / ms), c = on ? o.hot || '#8860b0' : (G.t / 90 | 0) % 2 ? '#a43438' : '#74202c'; g.fillStyle = c; for (let j = -rz; j <= rz; j++) { const w = o.line ? rx : rx * Math.sqrt(1 - (j / (rz + 1)) ** 2) | 0, X = Math.round(x - cx); if (on) { if ((j + this.t / 30 | 0) % 2) g.fillRect(X - w, z + j, w * 2, 1); } else { g.fillRect(X - w, z + j, 2, 1); g.fillRect(X + w - 2, z + j, 2, 1); if (Math.abs(j) === rz) g.fillRect(X - w, z + j, w * 2, 1); if ((j + rz) % 3 === 0) g.fillRect(X - w * k | 0, z + j, w * 2 * k | 0, 1); } }
+    if (on && !this.did) { this.did = 1; shake(2, 160); AU.fx(o.snd || 'flash'); for (let i = 0; i < 4; i++) addFx('dust', x + rnd(-rx, rx) * .7, z + rnd(-rz, rz), 0); const p = G.player; if (G.controls && p) { const dx = (p.x - x) / (rx + 4), dz = (p.z - z) / (rz + 3); if (o.line ? Math.abs(dx) < 1 && Math.abs(dz) < 1 : dx * dx + dz * dz < 1) p.hurtFrom({ x: x + (p.x > x ? -1 : 1) }, dmg, { hv: 1, unblock: 1, magic: 1 }); } } } });
 }
 // ───────── 적 ─────────
 const FOE = {
@@ -148,7 +159,19 @@ const FOE = {
   bandit: { spr: 'bandit', hp: 150, atk: 11, spd: 1.05, reach: 24, wind: 380, act: 110, rec: 480, cd: 620, xp: 17, wpn: 'iron', mv: 'atk1', poise: 48 },
   bandit2: { spr: 'bandit2', hp: 300, atk: 17, spd: .95, reach: 26, wind: 480, act: 120, rec: 560, cd: 620, xp: 34, wpn: 'club', mv: 'heavy', hv: 1, poise: 50 },
   dummy: { spr: 'dummy', hp: 60, atk: 0, spd: 0, reach: 0, xp: 2, mat: 'wood', idle: 1, poise: 999 },
-  duel: { spr: 'fighter', hp: 900, atk: 19, spd: 1.25, reach: 27, wind: 320, act: 110, rec: 420, cd: 430, xp: 60, wpn: 'iron', combo: ['atk1', 'atk2'], guard: .28, poise: 60 }
+  duel: { spr: 'fighter', hp: 900, atk: 19, spd: 1.25, reach: 27, wind: 320, act: 110, rec: 420, cd: 430, xp: 60, wpn: 'iron', combo: ['atk1', 'atk2'], guard: .28, poise: 60 },
+  golem: { spr: 'golem', hp: 1300, atk: 46, spd: .8, reach: 30, wind: 560, act: 130, rec: 820, cd: 700, xp: 90, hr: 15, ht: 38, hv: 1, poise: 120, mat: 'shell', def: 22 },
+  titan: { spr: 'titan', hp: 9000, atk: 62, spd: 1, reach: 46, wind: 640, act: 140, rec: 880, cd: 620, xp: 420, hr: 22, ht: 60, hv: 1, poise: 260, snd: 'roar', slam: 1 },
+  dwolf: { spr: 'wolf', hp: 420, poise: 60, atk: 40, spd: 1.7, reach: 26, wind: 360, act: 200, rec: 460, cd: 640, xp: 46, hr: 12, ht: 22, leap: 2.8, snd: 'growl' },
+  warlock: { spr: 'warlock', hp: 4600, atk: 52, spd: 1, reach: 24, wind: 420, act: 120, rec: 520, cd: 900, xp: 260, poise: 160, wpn: 'dagger', mv: 'atk1', cast: 1500 },
+  crow: { spr: 'crow', hp: 620, atk: 48, spd: 1.2, reach: 22, wind: 360, act: 110, rec: 460, cd: 620, xp: 70, wpn: 'dagger', mv: 'atk1', poise: 70 },
+  crowm: { spr: 'crow', hp: 480, atk: 44, spd: .8, reach: 18, wind: 400, act: 110, rec: 600, cd: 1200, xp: 80, wpn: 'stick', mv: 'atk1', poise: 50, cast: 2100, far: 1 },
+  wraith: { spr: 'wraith', hp: 7000, atk: 60, spd: 1.35, reach: 28, wind: 400, act: 130, rec: 520, cd: 620, xp: 300, hr: 13, ht: 36, poise: 180, cast: 2600 },
+  chimera: { spr: 'chimera', hp: 14000, atk: 70, spd: .95, reach: 44, wind: 620, act: 140, rec: 760, cd: 600, xp: 0, hr: 21, ht: 58, hv: 1, poise: 300, slam: 1 },
+  thugx: { spr: 'thug2', hp: 520, atk: 40, spd: 1.1, reach: 24, wind: 380, act: 110, rec: 480, cd: 600, xp: 55, wpn: 'club', mv: 'atk1', poise: 60 },
+  bigrat: { spr: 'rat', hp: 190, poise: 60, atk: 26, spd: 1.35, reach: 11, wind: 260, act: 120, rec: 420, cd: 480, xp: 26, hr: 6, ht: 10, light: 1, leap: 1, snd: 'squeak' },
+  drake: { spr: 'drake', hp: 16000, atk: 74, spd: .55, reach: 92, wind: 760, act: 160, rec: 900, cd: 900, xp: 0, hr: 40, ht: 90, hv: 1, poise: 900, snd: 'roar', slam: 1, mat: 'shell', def: 20 },
+  bcrab: { spr: 'crab', hp: 1000, atk: 44, spd: .75, reach: 28, wind: 520, act: 130, rec: 900, cd: 650, xp: 85, hr: 17, ht: 22, mat: 'shell', def: 20, poise: 100, shell: 1 }
 };
 class Foe extends Actor {
   constructor(k, x, z, o = {}) { const d = { ...FOE[k], ...o }; super(d.spr, x, z, { armed: true, face: -1, ...d }); this.k = k; this.mhp = this.hp; this.s = 'idle'; this.tm = rnd(200, 700); this.cdT = rnd(200, d.cd || 500); this.bar = d.bar ?? 1; this.po = 0; this.anim = 'idle'; this.hr = d.hr || 7; this.ang = rnd(0, 6.3); this.wpn = d.wpn || 'none'; }
@@ -168,7 +191,9 @@ class Foe extends Actor {
     if (Math.abs(this.kx) > .05) { this.push(this.kx * k, 0); this.kx *= Math.pow(.86, k); } if (this.y > 0 || this.vy > 0) { this.y += this.vy * k; this.vy -= .26 * k; if (this.y <= 0) { this.y = 0; this.vy = 0; } }
     if (this.s === 'dead') { if (this.tm < 450) this.blink = 1; if (this.tm <= 0 && !this.keep) this.gone = 1; if (this.keep) this.blink = 0; return; }
     if (this.ai) return this.ai(dt, k, P); if (!P || P.st === 'dead' || !G.controls || G.stopAI) { if (this.s !== 'hurt' && this.s !== 'stag') { this.set('idle'); this.s = 'idle'; this.trail = false; return; } }
-    if (this.idle) { if (this.s === 'hurt' && this.tm <= 0) { this.s = 'idle'; this.set('idle'); } return; } this.think(dt, k, P);
+    if (this.idle) { if (this.s === 'hurt' && this.tm <= 0) { this.s = 'idle'; this.set('idle'); } return; }
+    if (this.cast && this.s === 'idle' && (this.castT = (this.castT ?? this.cast * .6) - dt) <= 0) { this.castT = this.cast * rnd(.8, 1.3); this.s = 'cast'; this.tm = 760; this.face = sgn(P.x - this.x); this.set(this.mon ? 'atk' : 'cast', 1); AU.fx('dragon'); const n = this.casts || 1; for (let i = 0; i < n; i++) zone(clamp(P.x + (i ? rnd(-70, 70) : 0), 20, G.scene.w - 20), clamp(P.z + (i ? rnd(-26, 26) : 0), 150, 218), 26, 10, 820 + i * 130, this.atk * .9, { hot: this.hot }); }
+    this.think(dt, k, P);
   }
   push(dx, dz) { const b = G.bounds || [0, G.scene.w]; const nx = clamp(this.x + dx, b[0] + 8, b[1] - 8), nz = clamp(this.z + dz, ZMIN, ZMAX); if (!solid(nx, this.z, 4)) this.x = nx; else if (this.charge && this.s === 'act') { this.s = 'stag'; this.tm = 1200; this.set('hurt'); AU.fx('thud'); shake(2, 160); } if (!solid(this.x, nz, 4)) this.z = nz; }
   think(dt, k, P) {
@@ -177,13 +202,14 @@ class Foe extends Actor {
       case 'idle': {
         this.face = sgn(dx); const busy = G.actors.filter(e => e !== this && (e.s === 'wind' || e.s === 'act') && !e.dead && !e.blocked).length, can = this.cdT <= 0 && busy < (G.maxAtk || 2);
         if (can && ad < this.reach && Math.abs(dz) < 9 && (!this.charge || ad > 26)) return this.begin();
-        let gx, gz; if (can) { const want = this.charge ? 74 : this.leap > 2 ? 44 : this.reach * .72; gx = tgt.x - this.face * want; const b = G.bounds || [0, G.scene.w]; if (gx < b[0] + 14 || gx > b[1] - 14) gx = tgt.x + this.face * want; gz = tgt.z; if (this.leap > 2 && ad < 56 && Math.abs(dz) < 9) return this.begin(); } else { this.ang += .008 * k * (this.x % 2 > 1 ? 1 : -1); gx = tgt.x + Math.cos(this.ang) * (62 + (this.hr * 2)); gz = tgt.z + Math.sin(this.ang) * 34; }
+        let gx, gz; if (can) { const want = this.far ? 92 : this.charge ? 74 : this.leap > 2 ? 44 : this.reach * .72; gx = tgt.x - this.face * want; const b = G.bounds || [0, G.scene.w]; if (gx < b[0] + 14 || gx > b[1] - 14) gx = tgt.x + this.face * want; gz = tgt.z; if (this.leap > 2 && ad < 56 && Math.abs(dz) < 9) return this.begin(); } else { this.ang += .008 * k * (this.x % 2 > 1 ? 1 : -1); gx = tgt.x + Math.cos(this.ang) * (62 + (this.hr * 2)); gz = tgt.z + Math.sin(this.ang) * 34; }
         gz = clamp(gz, ZMIN, ZMAX); let ex = gx - this.x, ez = gz - this.z; for (const e of G.actors) if (e !== this && e.mhp && !e.dead && Math.abs(e.x - this.x) < 13 && Math.abs(e.z - this.z) < 8) { ex += (this.x - e.x) * 2 + (this.x > e.x ? 6 : -6); ez += (this.z - e.z) * 2 + (this.z > e.z ? 3 : -3); }
         const d = Math.hypot(ex, ez); if (d > 5) { const v = this.spd * (can ? 1 : .6) * k; this.push(ex / d * v, ez / d * v * .75); this.set(this.mon ? 'walk' : can ? 'run' : 'walk'); this.rate = can ? 1.2 : .8; } else this.set('idle'); if (this.snd && Math.random() < .0011 * k) AU.fx(this.snd); break;
       }
       case 'wind': this.windPose(); if (this.tm <= 0) this.strikeNow(tgt); break;
       case 'act': this.actPose(dt, k, tgt); break;
       case 'rec': if (!this.mon) this.fix = CD.anims[this.anim][1] - 1; else if (this.anim === 'atk') this.fix = 3; if (this.tm <= 0) { this.s = 'idle'; this.trail = false; this.cdT = this.cd * rnd(.7, 1.3); this.set('idle'); } break;
+      case 'cast': this.fix = this.mon ? 1 : null; if (this.tm <= 0) { this.s = 'idle'; this.set('idle'); this.cdT = 400; } break;
       case 'grd': if (this.tm <= 0) { this.s = 'idle'; this.cdT = Math.min(this.cdT, 200); } break;
       case 'hurt': case 'stag': if (this.tm <= 0) { this.s = 'idle'; this.set('idle'); } break;
     }
@@ -195,7 +221,7 @@ class Foe extends Actor {
     const el = 1 - this.tm / this.act; if (this.mon) this.fix = this.charge ? 1 + (G.t / 80 | 0) % 2 : 1 + Math.min(1, el * 2 | 0); else { const a = MOVES[this.anim]?.act || [1, 2]; this.fix = a[0] + (el > .5 ? 1 : 0); this.trail = true; }
     if (this.charge) { this.push(this.face * this.charge * k, 0); if (Math.random() < .3) this.dust(-this.face * 12); if (this.x < (G.bounds?.[0] || 0) + 14 || this.x > (G.bounds?.[1] || G.scene.w) - 14) this.tm = 0; }
     const hitR = this.charge ? 20 : this.leap ? this.hr + 12 : this.reach + 5; const dx = (t.x - this.x) * this.face; if (!this.did && dx > -10 && dx < hitR && Math.abs(t.z - this.z) < (this.hv ? 13 : 11)) { this.did = 1; const r = t.hurtFrom ? t.hurtFrom(this, this.atk, { hv: this.hv, light: this.light }) : 0; if (r === 'parry') return; this.onLand?.(r); }
-    if (this.tm <= 0) { if (this.combo && ++this.ci < this.combo.length) { this.s = 'wind'; this.tm = 170; this.set(this.combo[this.ci], 1); this.trail = false; this.warned = 1; return; } this.s = 'rec'; this.tm = this.rec; if (this.hv && this.mon && !this.charge) { shake(1, 110); AU.fx('thud'); } }
+    if (this.tm <= 0) { if (this.combo && ++this.ci < this.combo.length) { this.s = 'wind'; this.tm = 170; this.set(this.combo[this.ci], 1); this.trail = false; this.warned = 1; return; } this.s = 'rec'; this.tm = this.rec; if (this.hv && this.mon && !this.charge) { shake(1, 110); AU.fx('thud'); if (this.slam) zone(this.x + this.face * 62, this.z, 26, 10, 420, this.atk * .7, { hot: '#b88c5c', snd: 'thud' }); } }
   }
 }
 // 함께 싸우는 동료

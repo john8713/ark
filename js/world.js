@@ -4,7 +4,7 @@ const TK = ['grass', 'forest', 'dirt', 'ash', 'sand', 'snow', 'cobble', 'cobsnow
 const FRG = { 'grass/dirt': 0, 'forest/dirt': 1, 'ash/dirt': 2, 'snow/cobsnow': 3, 'grass/cobble': 4, 'sand/grass': 5, 'grass/sand': 6 };
 const GY = 132, ZMIN = 142, ZMAX = 226;
 const path = (a, b) => [a, a + '/' + b, b, b, b, b + '\\' + a, a], all = a => Array(7).fill(a);
-const AMB = { night: '#7a78b8', dusk: '#e8b8a0', cave: '#6a6a94', deep: '#54507c', ice: '#8ca4d8', indoor: '#e8d4bc', dark: '#8c80a0', arena: '#a8a8c4', fire: '#d89888' };
+const AMB = { dim: '#d4c8e4', moon: '#a8a4dc', night: '#7a78b8', dusk: '#e8b8a0', cave: '#6a6a94', deep: '#54507c', ice: '#8ca4d8', indoor: '#e8d4bc', dark: '#8c80a0', arena: '#a8a8c4', fire: '#d89888' };
 const SCN = {
   village: { w: 640, far: 'far_day', wall: 'w_village', g: path('grass', 'dirt'), props: [['well', 238, 152], ['barrel', 130, 144], ['crate', 356, 146], ['sign', 610, 150], ['woodpile', 448, 148], ['bush', 170, 222], ['bush', 540, 224], ['tree', 560, 222]] },
   yard: { w: 420, far: 'far_day', wall: 'w_yard', g: ['grass', 'grass', 'grass', 'grass', 'grass', 'grass', 'grass'], props: [['oak', 300, 168], ['woodpile', 60, 150], ['bush', 24, 210], ['bush', 396, 218], ['rock', 372, 160]] },
@@ -36,6 +36,20 @@ const SCN = {
   deepcave: { w: 640, far: 'far_cave', wall: 'w_deepcave', g: all('cave'), amb: 'deep', props: [['rockc', 80, 150], ['rockc', 200, 220], ['rockc', 560, 152]], light: [] },
   store: { w: 320, wall: 'w_store', g: all('wood'), amb: 'dark', props: [['desk', 110, 162], ['crate', 30, 160], ['barrel', 280, 150]], light: [[110, 140, 1]] },
   arena: { w: 480, wall: 'w_arena', g: all('slab'), amb: 'arena', step: 'slab', props: [], light: [[29, 62, .9], [149, 62, .9], [329, 62, .9], [449, 62, .9]] },
+  palace: { w: 480, wall: 'w_palace', g: ['slab', 'slab', 'rug', 'rug', 'rug', 'slab', 'slab'], step: 'rug', props: [] },
+  mansion: { w: 480, wall: 'w_palace', g: ['wood', 'wood', 'rug', 'rug', 'rug', 'wood', 'wood'], amb: 'indoor', step: 'rug', props: [['tablef', 60, 160], ['tablef', 420, 160], ['table', 240, 154]] },
+  garden: { w: 480, wall: 'w_garden', g: ['grass', 'grass/cobble', 'cobble', 'cobble', 'cobble', 'grass', 'grass'], props: [['fountain', 250, 178], ['flower', 60, 150], ['flower', 130, 148], ['flower', 360, 150], ['flower', 430, 148], ['bush', 40, 222], ['flower', 90, 224], ['flower', 400, 224], ['bush', 450, 222]] },
+  throne: { w: 320, wall: 'w_throne', g: ['slab', 'slab', 'rug', 'rug', 'rug', 'slab', 'slab'], step: 'rug', props: [] },
+  lab: { w: 480, wall: 'w_lab', g: all('slab'), step: 'slab', props: [['bench', 90, 164], ['orb', 130, 150], ['bench', 340, 166], ['crate', 440, 150], ['books', 300, 152], ['orb', 460, 206]], light: [[132, 60, .9], [422, 60, .9], [130, 138, .7]] },
+  field: { w: 640, far: 'far_day', g: all('grass'), props: [['oak', 470, 160], ['bush', 80, 148], ['flower', 160, 146], ['rock', 250, 150], ['flower', 330, 222], ['bush', 560, 220]] },
+  dead: { w: 960, far: 'far_dead', wall: 'w_dead', g: all('ash'), amb: 'dim', step: 'ash', props: [['rock', 160, 152], ['bones', 300, 214], ['rubble', 520, 152], ['bones', 700, 158], ['rock', 830, 218]] },
+  black: { w: 640, far: 'far_dead', g: all('ash'), amb: 'dim', step: 'ash', props: [['bones', 70, 156], ['rubble', 590, 150], ['bones', 560, 220]] },
+  crypt: { w: 480, wall: 'w_crypt', g: all('dark'), amb: '#b0a4c4', step: 'slab', props: [['candle', 40, 214], ['candle', 440, 214], ['candle', 150, 146], ['candle', 330, 146]], light: [[80, 108, 1], [400, 108, 1], [40, 196, .7], [440, 196, .7], [240, 40, .7]] },
+  aether: { w: 640, far: 'far_magic', wall: 'w_aether', g: all('cobble'), props: [['orb', 60, 150], ['orb', 220, 150], ['stall', 320, 160], ['orb', 420, 150], ['orb', 580, 150], ['fountain', 500, 184]] },
+  library: { w: 480, wall: 'w_library', g: ['wood', 'rug', 'rug', 'rug', 'rug', 'wood', 'wood'], amb: 'indoor', step: 'rug', props: [['desk', 230, 170], ['books', 180, 156], ['books', 420, 214], ['orb', 270, 152]] },
+  grave: { w: 640, far: 'far_dead', wall: 'w_grave', g: ['forest', 'forest', 'forest/dirt', 'dirt', 'dirt', 'dirt\\forest', 'forest'], amb: 'dusk', props: [['grave', 60, 158], ['grave', 130, 216], ['grave', 230, 154], ['grave', 330, 218], ['grave', 480, 156], ['grave', 570, 214], ['rock', 600, 156]] },
+  abbey: { w: 480, far: 'far_mount', wall: 'w_abbey', g: all('slab'), amb: 'dusk', step: 'slab', props: [['rubble', 60, 154], ['pillar', 150, 216], ['pillar', 380, 160], ['rubble', 440, 218]] },
+  home: { w: 320, wall: 'w_home', g: all('wood'), amb: 'indoor', props: [['table', 160, 170], ['chair', 134, 172], ['bed', 270, 158], ['barrel', 30, 148]] },
   ratalley: { w: 320, wall: 'w_ratalley', g: all('dark'), amb: 'dark', step: 'cobble', props: [['crate', 40, 156], ['crate', 280, 152], ['barrel', 296, 208], ['crate', 24, 214]] }
 };
 const PIL = { props: [['pillar', 90, 164], ['pillar', 200, 206], ['pillar', 300, 162], ['pillar', 400, 208], ['rockc', 250, 224], ['rockc', 150, 150]] };
