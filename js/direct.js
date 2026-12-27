@@ -14,7 +14,7 @@ function runWaits(dt) { for (let i = waits.length - 1; i >= 0; i--) { const w = 
 const DLG = { on: 0, L: null, R: null };
 async function faces(...n) { await need(n.map(x => 'face/' + (WHO[x]?.[1] || (x === 'ark' ? ARKF() : x)) + '.png')); }
 async function say(who, s, ex = 'n', o = {}) {
-  const id = RUN; const w = WHO[who], me = who === 'ark' || who === 'me', side = o.side || (me ? 'L' : 'R'); let f = o.face || w[1] || ARKF(); if (f === 'zenr' && side === 'R') f = 'zenrm'; // 뒤집어 그려도 늘 왼쪽 눈이 붉게 if (G.skip) { if (RE) DLG[side] = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 999 }; await 0; chk(id); bdone(); return; } if (!o.noface) await img('face/' + f + '.png'); chk(id);
+  const id = RUN; const w = WHO[who], f = o.face || w[1] || ARKF(), me = who === 'ark' || who === 'me', side = o.side || (me ? 'L' : 'R'); if (G.skip) { if (RE) DLG[side] = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 999 }; await 0; chk(id); bdone(); return; } if (!o.noface) await img('face/' + f + '.png'); chk(id);
   const slot = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 0 }; if (slot && DLG[side]?.f === f) slot.t = DLG[side].t; DLG[side] = slot;
   Object.assign(DLG, { on: 1, name: o.name || w[0], side, lines: wrap(s, 280), n: 0, len: 0, pitch: w[2] * (o.low ? .8 : 1), narr: 0, sp: o.slow ? 62 : 26, done: 0 }); DLG.len = DLG.lines.join('').length; const a = G.actors.find(a => a.id === who) || (me && G.player); DLG.a = a; await adv(id); bdone();
 }
