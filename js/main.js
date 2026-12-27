@@ -26,7 +26,7 @@ function render(dt) {
   const k = view.k, w = Math.round(VW * k), h = Math.round(VH * k), x = Math.round(view.gx * k), y = Math.round(view.gy * k); dev.imageSmoothingEnabled = false; dev.globalAlpha = 1; if (view.gx || view.gy) dev.drawImage(backC, 0, 0, Math.round(view.sw * k), Math.round(view.sh * k));
   if (G.cam.zoom > 1) { const z = G.cam.zoom, zw = VW / z, zh = VH / z, t = G.cam.zt, cx = t ? t.x - G.cam.x : 160, cy = (t ? t.z - t.y - 18 : 150) - (G.cam.oy || 0) + (DLG.on ? 26 : 0); dev.drawImage(worldC, clamp(Math.round(cx - zw / 2), 0, VW - zw), clamp(Math.round(cy - zh / 2), 0, VH - zh), zw, zh, x, y, w, h); } else dev.drawImage(worldC, x, y, w, h);
   if (G.gray) { dev.globalCompositeOperation = 'saturation'; dev.globalAlpha = G.gray; dev.fillStyle = '#808080'; dev.fillRect(x, y, w, h); dev.globalCompositeOperation = 'source-over'; dev.globalAlpha = 1; }
-  if (G.fade > 0) { dev.globalAlpha = G.fade; dev.fillStyle = G.fadeC; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; } if (G.flashT > 0) { dev.fillStyle = G.flashCol; dev.fillRect(x, y, w, h); }
+  if (G.fade > 0) { dev.globalAlpha = G.fade; dev.fillStyle = G.fadeC; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; } if (G.flashT > 0) { dev.globalAlpha = .6; dev.fillStyle = G.flashCol; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; }
   if (RE || G.veil > 0) { dev.globalAlpha = RE ? 1 : G.veil; dev.fillStyle = '#120e1c'; dev.fillRect(x, y, w, h); dev.globalAlpha = 1; if (!RE) G.veil -= dt / 500; }
   if (G.card) drawCard(dt); if (!MENU.on && G.mode !== 'title') drawFaces(dt); dev.drawImage(uiC, 0, 0, Math.round(view.sw * k), Math.round(view.sh * k));
 }

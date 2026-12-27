@@ -137,7 +137,7 @@ const rouse = f => { if (f.hot || f.dead) return; f.hot = 1; f.po = 0; f.cdT = r
 // 아직 싸움이 시작되지 않은 마물은 제 자리 근처를 어슬렁거린다
 function wildCalm(f, dt, k, P) {
   const d = Math.hypot(P.x - f.x, (P.z - f.z) * 1.3); if (f.hot) { if (f.s === 'idle' && (d > 230 || Math.abs(f.x - f.hx) > (f.boss ? 420 : 320))) { f.hot = 0; f.wx = [f.hx, f.hz]; f.wt = 4000; f.trail = false; if (f.boss) { G.boss = null; AU.play(G.wild?.m.music); } } return !f.hot; }
-  if (f.s !== 'idle') return false; if (P.inv <= 0 && P.st !== 'dead' && d < (f.sight || 74)) { rouse(f); return false; } if (f.hp < f.mhp) f.hp = Math.min(f.mhp, f.hp + f.mhp * .0002 * dt);
+  if (f.s !== 'idle') return false; if (P.inv <= 0 && P.st !== 'dead' && d < (f.sight || 74)) { rouse(f); return false; }
   f.wt -= dt; if (f.wt <= 0) { f.wt = rnd(1100, 3600); f.wx = Math.random() < .5 ? null : [f.hx + rnd(-44, 44), clamp(f.hz + rnd(-22, 22), ZMIN + 4, ZMAX - 4)]; } if (f.wx) { const dx = f.wx[0] - f.x, dz = f.wx[1] - f.z, q = Math.hypot(dx, dz); if (q < 3) { f.wx = null; f.set('idle'); } else { const v = f.spd * .42 * k; if (Math.abs(dx) > 2) f.face = sgn(dx); f.push(dx / q * v, dz / q * v); f.set('walk'); f.rate = .6; } } else f.set('idle'); return true;
 }
 function wildTick(dt) { const w = G.wild, p = G.player; if (!w || !p) return; if (qs('feet') === 1 && !G.onGuard) dodgeCount('feet'); for (const s of w.S) if (!s.boss && s.f.dead && s.t && G.t - s.t > 45000 && Math.abs(s.d[1] - p.x) > 260) wildFoe(s); }

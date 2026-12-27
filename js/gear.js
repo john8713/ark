@@ -1,9 +1,9 @@
 'use strict';
 // ───────── 장비: 무기 여섯 종류와 방어구 다섯 종류 ─────────
 // k 종류, t 등급, at 공격력, 그 밖은 능력치. drop: 상점에 없고 마물이 아주 드물게 떨어뜨린다
-const GK = { great: '양손검', sword: '한손검', dagger: '단검', shield: '방패', bow: '활', gaunt: '건틀렛', staff: '지팡이', helm: '투구', armor: '갑옷', glove: '장갑', boots: '신발', cloak: '망토' };
-const GKW = ['great', 'sword', 'dagger', 'shield', 'bow', 'gaunt', 'staff'], GKA = ['helm', 'armor', 'glove', 'boots', 'cloak'], GPRE = { great: 'gt', sword: 'sd', dagger: 'dg', shield: 'sh', bow: 'bw', gaunt: 'gl', staff: 'st', helm: 'hl', armor: 'ar', glove: 'gv', boots: 'bo', cloak: 'ck' };
-const GINFO = { great: '느리지만 한 방이 무겁다', sword: '빠르고 고른 연속 베기', dagger: '아주 빠르다. 등을 찌르면 급소', shield: '방어가 단단하고 적을 밀쳐 낸다', bow: '멀리서 쏜다. 모으면 꿰뚫는다', gaunt: '숨 돌릴 틈 없이 두들긴다', staff: '마력을 쏜다. 마법이 강해진다', helm: '생명력', armor: '물리 방어력', glove: '치명타와 공격 속도', boots: '이동 속도와 스태미나', cloak: '마법 저항력과 회복' };
+const GK = { great: '양손검', sword: '한손검', dagger: '단검', shield: '방패', bow: '활', gaunt: '건틀렛', staff: '지팡이', helm: '투구', armor: '갑옷', robe: '로브', glove: '장갑', boots: '신발', cloak: '망토' };
+const GKW = ['great', 'sword', 'dagger', 'shield', 'bow', 'gaunt', 'staff'], GKA = ['helm', 'armor', 'glove', 'boots', 'cloak'], GPRE = { great: 'gt', sword: 'sd', dagger: 'dg', shield: 'sh', bow: 'bw', gaunt: 'gl', staff: 'st', helm: 'hl', armor: 'ar', robe: 'rb', glove: 'gv', boots: 'bo', cloak: 'ck' };
+const GINFO = { great: '느리지만 한 방이 무겁다', sword: '빠르고 고른 연속 베기', dagger: '아주 빠르다. 등을 찌르면 급소', shield: '방어가 단단하고 적을 밀쳐 낸다', bow: '멀리서 쏜다. 모으면 꿰뚫는다', gaunt: '숨 돌릴 틈 없이 두들긴다', staff: '마력을 쏜다. 마법이 강해진다', helm: '생명력', armor: '물리 방어력', robe: '방어는 얇지만 마력을 북돋운다', glove: '치명타와 공격 속도', boots: '이동 속도와 스태미나', cloak: '마법 저항력과 회복' };
 const GEAR = {};
 {
   const add = (k, rows) => rows.forEach(([n, price, s, drop], i) => { const t = s.t || i + 1; GEAR[(drop ? 'x' : '') + GPRE[k] + (drop ? '' : t)] = { k, n, price: Math.round(price * [1, .9, .75, .65][t - 1] / 5) * 5, t, drop: drop || 0, ...s, ic: GPRE[k] + t }; });
@@ -16,28 +16,30 @@ const GEAR = {};
   add('staff', [['견습 마법사의 지팡이', 45, { at: 9 }], ['푸른 수정 지팡이', 155, { at: 19, mp: 10 }], ['달빛 지팡이', 320, { at: 25, mp: 18 }], ['대마도사의 지팡이', 570, { at: 32, mp: 28 }]]);
   add('helm', [['가죽 모자', 25, { hp: 12, def: 1 }], ['철제 투구', 90, { hp: 26, def: 2 }], ['청강 투구', 190, { hp: 44, def: 3 }], ['기사의 투구', 340, { hp: 66, def: 5 }], ['뿔 달린 투구', 240, { t: 3, hp: 52, def: 3, crit: 2 }, 1]]);
   add('armor', [['가죽 갑옷', 45, { def: 3 }], ['사슬 갑옷', 140, { def: 6, hp: 10 }], ['청강 갑옷', 290, { def: 10, hp: 20 }], ['기사의 갑옷', 520, { def: 14, hp: 34 }], ['비늘 갑옷', 360, { t: 3, def: 11, hp: 24, res: 4 }, 1]]);
+  add('robe', [['견습생의 로브', 40, { def: 1, MAG: 2, MCT: 1 }], ['마법사의 로브', 135, { def: 2, MAG: 4, MCT: 3 }], ['달무늬 로브', 280, { def: 4, MAG: 7, MCT: 5 }], ['대마도사의 로브', 510, { def: 6, MAG: 10, MCT: 8 }], ['별지기의 로브', 370, { t: 3, def: 4, MAG: 6, MCT: 8 }, 1]]);
   add('glove', [['가죽 장갑', 25, { crit: 2 }], ['철제 장갑', 90, { crit: 3, def: 1 }], ['청강 장갑', 190, { crit: 4, def: 2, aspd: .03 }], ['기사의 장갑', 340, { crit: 6, def: 3, aspd: .05 }], ['검투사의 장갑', 240, { t: 2, crit: 5, cdmg: 8 }, 1]]);
   add('boots', [['가죽 신발', 25, { sp: 8, mspd: .02 }], ['행군화', 90, { sp: 14, mspd: .03 }], ['청강 각반', 190, { sp: 20, mspd: .04, def: 1 }], ['기사의 장화', 340, { sp: 28, mspd: .06, def: 2 }], ['바람 신발', 260, { t: 3, sp: 18, mspd: .09 }, 1]]);
   add('cloak', [['여행자의 망토', 25, { res: 3, hpr: .2 }], ['두꺼운 망토', 90, { res: 5, hpr: .4 }], ['마도사의 망토', 190, { res: 9, mp: 10 }], ['은실 망토', 340, { res: 13, mp: 16, hpr: .6 }], ['밤그림자 망토', 250, { t: 3, res: 8, crit: 3, mspd: .03 }, 1]]);
 }
-const GSTAT = { at: ['무기 공격력', 0], hp: ['생명력', 0], mp: ['마나', 0], sp: ['스태미나', 0], def: ['물리 방어', 0], res: ['마법 저항', 0], crit: ['치명타', '%'], cdmg: ['치명타 피해', '%'], aspd: ['공격 속도', 1], mspd: ['이동 속도', 1], hpr: ['초당 회복', 0] };
+const GSTAT = { at: ['무기 공격력', 0], hp: ['생명력', 0], mp: ['마나', 0], sp: ['스태미나', 0], def: ['물리 방어', 0], MAG: ['마력', 0], MCT: ['마나 제어력', 0], res: ['마법 저항', 0], crit: ['치명타', '%'], cdmg: ['치명타 피해', '%'], aspd: ['공격 속도', 1], mspd: ['이동 속도', 1], hpr: ['초당 회복', 0] };
 const gtxt = (s, v) => (v > 0 ? '+' : v < 0 ? '−' : '') + (GSTAT[s][1] === 1 ? Math.round(Math.abs(v) * 100) + '%' : (Number.isInteger(v) ? Math.abs(v) : Math.abs(v).toFixed(1)) + (GSTAT[s][1] || ''));
 for (const id in GEAR) { const g = GEAR[id]; if (GKW.includes(g.k)) WPN[id] = { n: g.n, atk: g.at, kind: g.k, icon: g.ic, sp: g.ic, slash: 'steel', cls: g.k === 'great' ? 'great' : g.k === 'shield' || g.k === 'gaunt' || g.k === 'bow' || g.k === 'staff' ? 'wood' : 'blade', len: { great: 20, sword: 16, dagger: 9, shield: 7, bow: 8, gaunt: 5, staff: 16 }[g.k] }; }
 // 적이 드는 무기 모양도 같은 표를 쓴다
 const G_ = () => (H.gear ||= { own: {}, on: {} });
 const gearTier = () => H.spin ? spTier() : H.ch < 13 ? 1 : H.ch < 20 ? 2 : H.ch < 28 ? 3 : 4;
 const oneArm = b => /^ark(13o|13v|14)$/.test(b), arkBody = b => /^ark(13o|13v|14|15|16|18|20|w)$|^teo/.test(b);
-const canWear = id => { const g = GEAR[id]; return !g || !GKW.includes(g.k) || !(oneArm(H.body) && /great|bow|gaunt/.test(g.k)); };
+const canWear = id => { const g = GEAR[id]; return !g || !GKW.includes(g.k) || !(oneArm(H.body) && /great|bow|gaunt/.test(g.k)) && !(g.k === 'shield' && isMage()); };
+const noWear = id => isMage() && GEAR[id]?.k === 'shield' ? '마법사는 방패를 쓸 수 없다' : '한 팔로는 다룰 수 없다';
 // 지금 실제로 손에 드는 무기. 이야기에서 맨손이거나 다른 인물로 싸울 때는 그대로 둔다
 const effW = () => { const w = H.gear?.on.w; return H.wpn === 'none' || !w || !WPN[w] || !arkBody(H.body) || !canWear(w) || G.azLock ? H.wpn : w; };
 // 보조 손: 한손검과 단검은 다른 손에 검이나 단검, 방패를 하나 더 들 수 있다
 const DUALK = ['sword', 'dagger'], OFFK = ['sword', 'dagger', 'shield'], offOk = () => DUALK.includes(GEAR[effW()]?.k) && !oneArm(H.body) && !/^lisette/.test(H.body);
-const offW = () => { const o = H.gear?.on.o; return o && GEAR[o] && offOk() ? o : null; }, offKind = () => GEAR[offW()]?.k || null, isDual = () => DUALK.includes(offKind());
+const offW = () => { const o = H.gear?.on.o; return o && GEAR[o] && offOk() && canWear(o) ? o : null; }, offKind = () => GEAR[offW()]?.k || null, isDual = () => DUALK.includes(offKind());
 const wornN = id => Object.values(G_().on).filter(q => q === id).length, ownMax = id => DUALK.includes(GEAR[id].k) ? 2 : 1, ownFull = id => (G_().own[id] | 0) >= ownMax(id);
 const kindOf = w => WPN[w]?.kind || (WPN[w]?.cls === 'great' ? 'great' : null);
 function gearUp(d) {
   const E = H.gear?.on; if (!E || !/^(ark|teo)/.test(H.body)) return d; const L = [...GKA.map(k => E[k]), effW() === E.w ? E.w : null, offW()];
-  for (const id of L) { const g = GEAR[id]; if (!g) continue; for (const s in GSTAT) if (s !== 'at' && g[s]) d[s] += g[s]; }
+  for (const id of L) { const g = GEAR[id]; if (!g) continue; for (const s in GSTAT) if (s !== 'at' && g[s] && d[s] !== undefined) d[s] += g[s]; if (g.MAG) { d.mp += g.MAG * 4; d.mat += g.MAG * 1.6; d.res += g.MAG * .4; } if (g.MCT) { d.res += g.MCT * .7; d.mpr += g.MCT * .05; } }
   const k = WPN[effW()]?.kind; if (k === 'dagger') { d.crit += 10; d.mspd += .04; } if (k === 'gaunt') d.aspd += .04; if (isDual()) d.aspd += .05; return d;
 }
 // ── 아주르가 꼭 필요한 장면
@@ -53,24 +55,24 @@ async function azGate(f) {
 }
 // ── 착용과 획득
 function equip(slot, id) {
-  const E = G_().on; if (slot === 'w' && G.azLock) { AU.ui('no'); toast('지금은 아주르를 놓을 수 없다', 'r'); return false; } if (id && !canWear(id)) { AU.ui('no'); toast('한 팔로는 다룰 수 없다', 'r'); return false; }
+  const E = G_().on; if (slot === 'w' && G.azLock) { AU.ui('no'); toast('지금은 아주르를 놓을 수 없다', 'r'); return false; } if (id && !canWear(id)) { AU.ui('no'); toast(noWear(id), 'r'); return false; }
   if (id && slot === 'o' && !offOk()) { AU.ui('no'); return false; } if (id && (slot === 'w' || slot === 'o')) { const z = slot === 'w' ? 'o' : 'w'; if (E[z] === id && (G_().own[id] | 0) < 2) { if (z === 'w') { AU.ui('no'); toast('같은 무기를 양손에 들려면 두 자루가 있어야 한다', 'r'); return false; } delete E.o; } }
   if (id) E[slot] = id; else delete E[slot]; const p = G.player; if (p && !p.lis) { const D0 = p.D?.hp || derive().hp; if (H.wpn !== 'none' && p.wpn !== 'none') { p.wpn = effW(); if (p.st && p.st !== 'free' && p.st !== 'dead') p.go('free'); } const D = derive(); p.D = D; p.hp = clamp(p.hp + Math.max(0, D.hp - D0), 1, D.hp); p.mp = Math.min(p.mp, D.mp); p.sp = Math.min(p.sp, D.sp); }
   gearLoad(); saveGame(); return true;
 }
 function gearLoad() { const w = effW(); if (WPN[w]?.kind) { if (CD.xmeta[H.body]) img('char/x_' + H.body + '.png'); img(`char/w_${WPN[w].sp}.png`); img('fx/slashx_11.png'); img('fx/slashx_16.png'); } const o = offW(); if (o) img(`char/w_${GEAR[o].ic}.png`); }
-const slotOf = id => GKW.includes(GEAR[id].k) ? 'w' : GEAR[id].k;
+const slotOf = id => GKW.includes(GEAR[id].k) ? 'w' : GEAR[id].k === 'robe' ? 'armor' : GEAR[id].k, gBonus = s => { const E = H.gear?.on; return E && /^(ark|teo)/.test(H.body) ? GKA.reduce((n, k) => n + (GEAR[E[k]]?.[s] || 0), 0) : 0; };
 function gearDrop(f) {
   if (!f.xp || f.k === 'dummy' || H.ch < 5) return; const boss = f.boss || f.beast || (f.mhp || 0) > 1400, R = Math.random(); if (R > (boss ? .03 : .006)) return;
   const t = gearTier(), L = Object.keys(GEAR).filter(k => !G_().own[k] && GEAR[k].drop !== 2 && (H.spin || GEAR[k].k !== 'staff') && (GEAR[k].drop ? GEAR[k].t <= t + 1 && (boss || Math.random() < .35) : GEAR[k].t === t || GEAR[k].t === t - 1)); if (!L.length) { silver(40 + t * 20); return; }
   const id = pick(L), g = GEAR[id]; G_().own[id] = 1; AU.ui('level'); addFx('icon', f.x, f.z, 30, { n: g.ic, life: 1800 }); toast(`장비 발견! ${g.n}`, 'y'); toast(`${GK[g.k]} · 수첩의 장비창에서 착용한다`, 'n'); saveGame();
 }
 // ── 장비창과 상점
-const SLOTS = [['w', '무기'], ['o', '보조 손'], ...GKA.map(k => [k, GK[k]])];
+const SLOTS = [['w', '무기'], ['o', '보조 손'], ...GKA.map(k => [k, k === 'armor' ? '갑옷 · 로브' : GK[k]])];
 const slotList = s => s === 'o' ? [null, ...(offOk() ? Object.keys(GEAR).filter(k => G_().own[k] && OFFK.includes(GEAR[k].k) && (effW() !== k || (G_().own[k] | 0) > 1)) : [])] : [null, ...Object.keys(GEAR).filter(k => G_().own[k] && slotOf(k) === s)];
 const baseName = s => s === 'w' ? (H.wpn === 'none' ? '맨손' : WPN[H.wpn].n) : '벗는다';
 const deltas = (slot, id) => { const E = G_().on, a = GEAR[E[slot]] || {}, b = GEAR[id] || {}, r = []; for (const s in GSTAT) { const x = s === 'at' && slot === 'w' ? (GEAR[E.w]?.at ?? WPN[H.wpn].atk) : a[s] || 0, y = s === 'at' && slot === 'w' ? (b.at ?? WPN[H.wpn].atk) : b[s] || 0, v = +(y - x).toFixed(2); if (v) r.push([s, v]); } return r; };
-const GPG = 4, GSN = { at: '공격력', hp: '생명력', mp: '마나', sp: '스태미나', def: '방어력', res: '저항력', crit: '치명타', cdmg: '치명 피해', aspd: '공속', mspd: '이속', hpr: '회복' };
+const GPG = 4, GSN = { at: '공격력', hp: '생명력', mp: '마나', sp: '스태미나', def: '방어력', MAG: '마력', MCT: '마나 제어', res: '저항력', crit: '치명타', cdmg: '치명 피해', aspd: '공속', mspd: '이속', hpr: '회복' };
 const gkey = (k, s) => `${view.touch && !view.keys ? '' : keyName(k) + '  '}${s}`;
 function gearTick(m) { // 장비창
   m.gs = clamp(m.gs || 0, 0, 6); const S = SLOTS[m.gs][0], L = slotList(S); let use = m.act ? m.i : -1; m.act = 0; m.i = clamp(m.i, 0, L.length - 1);
@@ -83,8 +85,8 @@ function gearRow(g, id, slot, x, y, w, on, col, right, f) { const p = hot(x, y -
 // 고른 물건의 설명과, 지금 낀 것과 견준 능력치. 두 칸씩 나눠 적는다
 function gearInfo(g, id, slot, x, y, w) {
   const q = GEAR[id], E = G_().on, cur = GEAR[E[slot]] || {}, base = WPN[H.wpn]?.atk || 0, val = (o, s) => s === 'at' && slot === 'w' ? o.at ?? base : o[s] || 0;
-  const bad = slot === 'w' && G.azLock && id !== (E.w || null) ? '지금은 아주르를 놓을 수 없다' : q && !canWear(id) ? '한 팔로는 다룰 수 없다' : slot === 'w' && q && know('first') ? '아크 전용 검식은 쓸 수 없다' : '';
-  text(g, fit(bad || (q ? slot === 'o' ? q.k === 'shield' ? '막을 때 힘이 덜 들고 단단해진다' : '벨 때마다 한 번 더 벤다' : GKW.includes(q.k) ? GINFO[q.k] : q.n : slot === 'w' ? H.wpn === 'azure' ? '보레아스 검식을 쓰는 검' : '이야기에서 받은 무기' : slot === 'o' ? offOk() ? '한 손으로만 싸운다' : '한손검이나 단검을 들면 쓸 수 있다' : '아무것도 착용하지 않는다'), w, 9), x, y, bad ? 'r' : 'd', 9);
+  const bad = slot === 'w' && G.azLock && id !== (E.w || null) ? '지금은 아주르를 놓을 수 없다' : q && !canWear(id) ? noWear(id) : slot === 'w' && q && know('first') ? '아크 전용 검식은 쓸 수 없다' : '';
+  text(g, fit(bad || (q ? slot === 'o' ? q.k === 'shield' ? '막을 때 힘이 덜 들고 단단해진다' : '벨 때마다 한 번 더 벤다' : GKW.includes(q.k) || q.k === 'robe' ? GINFO[q.k] : q.n : slot === 'w' ? H.wpn === 'azure' ? '보레아스 검식을 쓰는 검' : '이야기에서 받은 무기' : slot === 'o' ? offOk() ? '한 손으로만 싸운다' : '한손검이나 단검을 들면 쓸 수 있다' : '아무것도 착용하지 않는다'), w, 9), x, y, bad ? 'r' : 'd', 9);
   const L = []; for (const s in GSTAT) { const a = val(cur, s), b = val(q || {}, s); if (a || b) L.push([s, b, +(b - a).toFixed(2)]); }
   L.slice(0, 6).forEach(([s, b, d], i) => { const X = x + (i % 2) * (w / 2), Y = y + 13 + (i >> 1) * 12, f = v => GSTAT[s][1] === 1 ? Math.round(v * 100) + '%' : (Number.isInteger(v) ? v : v.toFixed(1)) + (GSTAT[s][1] || ''); text(g, GSN[s], X, Y, 'd', 9); let X2 = X + textW(GSN[s], 9) + 4; text(g, f(b), X2, Y, 'w', 9); X2 += textW(f(b), 9) + 4; if (d) { g.fillStyle = COL[d > 0 ? 'b' : 'r']; for (let r = 0; r < 4; r++) g.fillRect(X2 + (d > 0 ? 3 - r : r), Y + 4 + r, d > 0 ? r * 2 + 1 : 7 - r * 2, 1); if (L.length === 1) text(g, f(Math.abs(d)), X2 + 10, Y, d > 0 ? 'b' : 'r', 9); } });
 }
@@ -94,7 +96,7 @@ function drawGear(g, m) {
   gearInfo(g, L[at], S, 142, 148, 160); pager(g, m, p0 / GPG, Math.ceil(L.length / GPG), 138, 202); const same = L[at] === now, no = !canWear(L[at]) || S === 'w' && G.azLock; btn(g, same ? '착용 중' : gkey('atk', m.gc ? L[at] ? '착용한다' : S === 'w' ? '바꿔 든다' : '벗는다' : '고른다'), 236, 202, 70, 26, () => { if (m.gc) m.act = 1; }, { dis: same || no });
 }
 // 상점: 왼쪽에 종류, 오른쪽에 물건
-const shk = () => [...GKW.filter(k => H.spin || k !== 'staff'), ...GKA, 'sell'];
+const shk = () => [...GKW.filter(k => H.spin || k !== 'staff'), ...GKA.flatMap(k => k === 'armor' ? ['armor', 'robe'] : [k]), 'sell'];
 const shopList = k => k === 'sell' ? Object.keys(GEAR).filter(i => (G_().own[i] | 0) > wornN(i)) : Object.keys(GEAR).filter(i => GEAR[i].k === k && !GEAR[i].drop && GEAR[i].t <= gearTier());
 async function gearShop() { MENU.on = 1; Object.assign(MENU, { shop: 1, sk: 0, gc: 0, i: 0, ask: 0, act: 0, pickd: -1 }); AU.ui('open'); flush(); img('ui/icons.png'); await until(() => !MENU.on); MENU.shop = 0; }
 function shopClose() { MENU.on = 0; MENU.shop = 0; AU.ui('no'); flush(); saveGame(); }
@@ -108,7 +110,7 @@ function shopTick(m) {
 }
 function drawShop(g, m) {
   nine(g, 'win', 6, 28, 308, 206); nine(g, 'slot', 8, 6, 100, 24); text(g, '장비 상점', 58, 9, 'y', 11, 1); icon(g, 'coin', 196, 10); text(g, fit('은화 ' + H.gold, 68, 9), 214, 12, m.poor && G.t - m.poor < 900 ? 'r' : 'w', 9); closeBtn(g, shopClose);
-  const SHK = shk(), sh = H.spin ? 28 : 32; SHK.forEach((k, i) => { const x = 11 + (i % 2) * 44, y = 36 + (i >> 1) * sh, on = i === m.sk, p = hot(x, y, 44, sh, () => { m.sk = i; m.gc = 0; m.i = 0; AU.ui('move'); }); nine(g, 'slot', x, y, 43, sh - 2); if (on || p) { g.fillStyle = '#28487c'; g.fillRect(x + 3, y + 3, 37, sh - 8); } text(g, k === 'sell' ? '팔기' : GK[k], x + 21.5, y + sh / 2 - 7, on ? 'y' : 'w', 9, 1); });
+  const SHK = shk(), sh = 28; SHK.forEach((k, i) => { const x = 11 + (i % 2) * 44, y = 36 + (i >> 1) * sh, on = i === m.sk, p = hot(x, y, 44, sh, () => { m.sk = i; m.gc = 0; m.i = 0; AU.ui('move'); }); nine(g, 'slot', x, y, 43, sh - 2); if (on || p) { g.fillStyle = '#28487c'; g.fillRect(x + 3, y + 3, 37, sh - 8); } text(g, k === 'sell' ? '팔기' : GK[k], x + 21.5, y + sh / 2 - 7, on ? 'y' : 'w', 9, 1); });
   const k = SHK[m.sk], L = shopList(k), at = clamp(m.gc ? m.i : 0, 0, Math.max(0, L.length - 1)), p0 = Math.floor(at / GPG) * GPG, sell = k === 'sell'; if (!L.length) text(g, sell ? '팔 수 있는 장비가 없다' : '들여놓은 물건이 없다', 204, 88, 'd', 9, 1);
   L.slice(p0, p0 + GPG).forEach((id, i) => { const q = GEAR[id], own = ownFull(id) && !sell; gearRow(g, id, slotOf(id), 102, 38 + i * 27, 204, m.gc && at === p0 + i, own ? 'd' : H.gold < q.price && !sell ? 'r' : 'w', own ? '가지고 있음' : '은화 ' + (sell ? Math.floor(q.price / 3) : q.price), () => { m.gc = 1; m.i = p0 + i; AU.ui('move'); }); });
   const id = L[at]; if (id) gearInfo(g, id, slotOf(id), 108, 148, 190); pager(g, m, p0 / GPG, Math.ceil(L.length / GPG), 102, 202);
