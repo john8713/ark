@@ -149,7 +149,7 @@ class Hero extends Actor {
         if (fight) {
           if (P.heavy !== 0 && know('heavy') && hit('heavy')) return this.startHeavy(D);
           if (hit('atk')) { if (this.ctx && this.ctx()) return; return this.startAtk('atk1', D); }
-          if (H.spin) { if (P.skill !== 0) for (let i = 0; i < 3; i++) if (hit(['skill', 'sk2', 'sk3'][i]) && useSkill(this, i, D)) return; } else if (P.skill !== 0 && hit('skill')) return this.reinforce(D);
+          if (H.spin) { if (P.skill !== 0) for (let i = 0; i < skN(); i++) if (hit(SKB[i]) && useSkill(this, i, D)) return; } else if (P.skill !== 0 && hit('skill')) return this.reinforce(D);
           if (P.guard !== 0 && know('guard') && inp.down.guard && this.sp > 4) { this.go('guard', 'guard'); this.gt = 0; hit('guard'); return; }
         }
         if (P.dodge !== 0 && know('dodge') && hit('dodge')) return this.startDodge(ax, az, D);
@@ -348,7 +348,7 @@ class Ally extends Actor {
     if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.idle && (!e.wild || e.hot)), e = es.sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
     if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < 44 && Math.abs(e.z - this.z) < 16) { if (/^lisette/.test(this.spr) && (this.sk = (this.sk || 0) + 1) % 4 === 0) { const f = this.face; this.x = clamp(e.x + f * 26, 12, (G.bounds?.[1] ?? G.scene.w) - 12); for (let i = 0; i < 5; i++) addFx('spark', e.x - f * (26 - i * 12), e.z, 16, { row: 2 }); e.hurtBy(this, this.dmg * 2, { kb: f, hv: 1 }); this.face = -f; } e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
     const go = (x, z, v) => { const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz); if (d < 4) { this.set('idle'); return true; } this.x += dx / d * v * k; this.z = clamp(this.z + dz / d * v * k, ZMIN, ZMAX); if (Math.abs(dx) > 2) this.face = sgn(dx); this.set(v > 1.4 ? 'run' : 'walk'); };
-    if (e) { const sd = this.x < e.x ? -1 : 1; if (go(e.x + sd * 24, e.z, 1.9) || (Math.abs(e.x - this.x) < 30 && Math.abs(e.z - this.z) < 8)) { this.face = sgn(e.x - this.x); if (this.cdT <= 0) { this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); } } } else if (Math.abs(P.x - this.x) > 34) go(P.x - P.face * 26, clamp(P.z - 8, ZMIN, ZMAX), 1.6); else { this.set('idle'); this.face = P.face; }
+    if (e) { const sd = this.x < e.x ? -1 : 1; if (go(e.x + sd * 24, e.z, 1.9) || (Math.abs(e.x - this.x) < 30 && Math.abs(e.z - this.z) < 8)) { this.face = sgn(e.x - this.x); if (this.cdT <= 0) { this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); } } } else { if (!this.eng) this.fol = 1; this.tag = 1; tagAlong(this, dt, 28, 0); }
   }
 }
 // ───────── NPC 개별 행동 ─────────

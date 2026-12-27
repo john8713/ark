@@ -102,7 +102,7 @@ function release(a) { inp.down[a] = 0; }
 function hit(a, w = BUF) { if (inp.at[a] && performance.now() - inp.at[a] < w) { inp.at[a] = 0; return true; } return false; }
 function peek(a) { return !!(inp.at[a] && performance.now() - inp.at[a] < BUF); }
 function flush() { inp.at = {}; inp.taps.length = 0; inp.swipe = null; if (inp.ui) inp.ui.used = inp.ui.drag = 1; }
-addEventListener('keydown', e => { const a = KEY[e.code]; if (e.code === 'KeyF' && !e.repeat) { fullscreen(true); return; } if (a) { e.preventDefault(); if (!e.repeat) press(a); view.keys = 1; } wake(); });
+addEventListener('keydown', e => { const a = KEY[e.code]; if (e.code === 'KeyF' && !e.repeat && !(inSpin() && G.mode === 'game')) { fullscreen(true); return; } if (a) { e.preventDefault(); if (!e.repeat) press(a); view.keys = 1; } wake(); });
 addEventListener('keyup', e => { const a = KEY[e.code]; if (a) release(a); });
 addEventListener('blur', () => { inp.down = {}; inp.ptr.clear(); inp.ui = null; });
 const TB = []; // 터치 버튼
@@ -113,6 +113,8 @@ function layoutTouch() {
   const add = (n, x, y, z) => TB.push({ n, x: x | 0, y: y | 0, z });
   add('atk', rx - 58, by - 58, 52); add('heavy', rx - 104, by - 44, 40); add('dodge', rx - 50, by - 104, 40); add('guard', rx - 96, by - 90, 40);
   add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); if (inSpin()) { add('sk2', rx - 134, by - 114, 34); add('sk3', rx - 172, by - 72, 34); } add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28); add('quest', R - 66, 6, 28);
+  // 설정에서 옮긴 만큼 자리를 바꾼다. 화면 크기가 달라져도 밖으로 나가지 않는다
+  const M = opt.pad || {}, mv = (o, n, z) => { o.x0 = o.x; o.y0 = o.y; const q = M[n]; if (q) { o.x = clamp(o.x + q[0], 0, R - z) | 0; o.y = clamp(o.y + q[1], 0, H - z) | 0; } }; mv(view.pad, 'pad', 96); for (const b of TB) if (b.n !== 'menu' && b.n !== 'quest') mv(b, b.n, b.z);
 }
 function toArt(cx, cy) { let x = cx, y = cy; if (view.rot) { x = cy; y = innerWidth - cx; } return [x * view.dpr / view.k, y * view.dpr / view.k]; }
 function ptrUpdate() {
@@ -136,8 +138,8 @@ function pd(e) {
   const [x, y] = toArt(e.clientX, e.clientY); const p = { x, y, role: null };
   if (modal()) { Object.assign(p, { ui: 1, x0: x, y0: y, drag: 0 }); inp.ptr.set(e.pointerId, p); if (!inp.ui) inp.ui = p; ptrUpdate(); return; }
   if (view.touch && G.controls && !view.keys) {
-    for (const b of TB) if (Math.hypot(x - b.x - b.z / 2, y - b.y - b.z / 2) < b.z / 2 + 4) { p.role = b.n; break; }
-    if (!p.role && x < view.pad.x + 124 && y > view.pad.y - 34) p.role = 'pad';
+    let bd = 1e9; for (const b of TB) { const d = Math.hypot(x - b.x - b.z / 2, y - b.y - b.z / 2) - b.z / 2; if (d < 4 && d < bd) { bd = d; p.role = b.n; } }
+    if (!p.role && (opt.pad?.pad ? Math.hypot(x - view.pad.x - 48, y - view.pad.y - 48) < 84 : x < view.pad.x + 124 && y > view.pad.y - 34)) p.role = 'pad';
   } else if (view.touch) for (const b of TB) if ((b.n === 'menu' || b.n === 'quest') && Math.hypot(x - b.x - 14, y - b.y - 14) < 17) p.role = b.n;
   inp.ptr.set(e.pointerId, p); if (!p.role) inp.taps.push([x - view.gx, y - view.gy]); ptrUpdate();
 }

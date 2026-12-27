@@ -1,6 +1,23 @@
 'use strict';
 // 제4부 붉은 용과 검은 날개 — 24장 ~ 28장
-const follow = (gap = 28, dz = -6) => function () { this.fol = 1; const p = G.player; if (!p || this.goto) return; if (Math.abs(p.x - this.x) > gap + 14) this.goto = [p.x - p.face * gap, clamp(p.z + dz, ZMIN, ZMAX), Math.abs(p.x - this.x) > 90 ? 2.2 : 1.5]; };
+// 동행: 주인공이 지나온 길을 한 줄로 따라온다. 앞사람과 주인공의 자리는 비켜 간다
+function trailTick(p) {
+  const T = G.trl; if (!T || T.p !== p) { G.trl = Object.assign([[p.x, p.z]], { p, d: p.face || 1 }); return G.trl; }
+  const l = T[T.length - 1]; if (Math.abs(p.x - l[0]) + Math.abs(p.z - l[1]) > 3) { if (Math.hypot(p.x - l[0], p.z - l[1]) > 60) T.length = 0; T.push([p.x, p.z]); if (T.length > 260) T.splice(0, 60); } return T;
+}
+const folks = () => G.actors.filter(a => a.tag && !a.gone);
+function tagAlong(a, dt, gap = 28, dz = 0) {
+  const p = G.player, T = trailTick(p), L = folks(), n = Math.max(0, L.indexOf(a)), k = dt / 16.7, w = G.scene?.w || 320; let tx, tz;
+  if (gap < 0) { tx = p.x - p.face * gap; tz = p.z + dz; }
+  else { const D = 28 + 26 * L.slice(0, n).filter(q => !(q.gap < 0)).length; let i = T.length - 1; while (i >= 0 && Math.abs(T[i][0] - p.x) < D) i--; if (i >= 0) { tx = T[i][0]; tz = T[i][1]; } else { const s = a.sd ||= sgn(a.x - p.x) || -p.face; tx = p.x + s * D; tz = p.z; } if (i >= 0) a.sd = sgn(tx - p.x); tz = clamp(tz, p.z - 18, p.z + 18) + dz * .7; if (tx < 12 || tx > w - 12) { const s = tx < 12 ? 1 : -1; if (Math.abs(p.x - (s > 0 ? 12 : w - 12)) < D) { tx = p.x + s * D; } } }
+  a.gap = gap; tx = clamp(tx, 12, Math.max(12, w - 12)); tz = clamp(tz, ZMIN, ZMAX);
+  let mx = 0, mz = 0; const dx = tx - a.x, ez = tz - a.z, d = Math.hypot(dx, ez);
+  if (d > 420) { a.x = tx; a.z = tz; return; } if (a.mv1 ? d > 5 : d > (G.controls ? 14 : 24)) { a.mv1 = 1; const v = clamp(d / 17, .9, 2.7) * k, q = Math.min(1, v / d); mx = dx * q; mz = ez * q; } else a.mv1 = 0;
+  // 겹치면 앞뒤로 비켜선다
+  for (const o of [p, ...L.slice(0, n)]) { const ox = a.x + mx - o.x, oz = a.z + mz - o.z, rx = o === p ? 27 : 21, rz = 15; if (Math.abs(ox) >= rx || Math.abs(oz) >= rz) continue; let s = a.sz && a.szo === o ? a.sz : sgn(oz) || (n % 2 ? -1 : 1); if (s > 0 && o.z + rz > ZMAX) s = -1; else if (s < 0 && o.z - rz < ZMIN) s = 1; a.sz = s; a.szo = o; mz = clamp(o.z + s * rz - a.z, -2.9 * k, 2.9 * k); if (!a.mv1) mx += (sgn(ox) || a.sd || 1) * .5 * k; }
+  const go = Math.hypot(mx, mz); if (go > .15 * k) { a.x = clamp(a.x + mx, 6, w - 6); a.z = clamp(a.z + mz, ZMIN, ZMAX); if (Math.abs(mx) > .35 * k) a.face = sgn(mx); a.set(a.mon ? 'walk' : go > 1.35 * k ? 'run' : 'walk'); a.mvd = 1; } else if (a.mvd) { a.mvd = 0; a.face = sgn(p.x - a.x) || p.face; a.set(a.rest || (a.mon || a.armed ? 'idle' : 'stand')); }
+}
+const follow = (gap = 28, dz = -6) => function (dt) { this.fol = this.tag = 1; const p = G.player; if (!p || this.goto || this.fixed) return; tagAlong(this, dt, gap, dz); };
 const mates = (...l) => l.map(([id, spr, x, z, wpn, dmg]) => { const a = new Ally(spr, x, z, { id, wpn, dmg, rest_: 620 }); G.actors.push(a); return a; });
 function breath(x0, x1, ms, dmg, hot) { const p = G.player, zs = [clamp(p.z, 152, 216), pick([152, 172, 194, 216])]; AU.fx('roar'); for (const z of zs) zone((x0 + x1) / 2, z, Math.abs(x1 - x0) / 2, 7, ms, dmg, { line: 1, hot, snd: 'crash' }); }
 CHAPTERS.push({

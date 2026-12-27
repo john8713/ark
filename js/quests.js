@@ -118,8 +118,8 @@ async function roam0(o, lv) {
     if (m.name && !seen[cur]) { seen[cur] = 1; toast(m.name, 'w'); }
     if (m.foes && !clr) { G.rs.clr = false; await fight({ lv: L, foes: m.foes(), goal: m.goal, at: [sp[0], sp[1]], bgm: 'battle', maxAtk: m.maxAtk || 2, setup: m.setup, hint: m.fhint }); AU.play(m.music || 'city'); if (m.cleared) await m.cleared(); G.rs.clr = true; if (m.then) { from = cur; cur = m.then; continue; } }
     let go = null; const T = {}, N = m.npc || {}; const leave = async (st, a) => {
-      if (st.need && !st.need()) return talk(st.wait); if (azNeed(nextScene())) { AU.ui('no'); toast('수첩의 장비창에서 바꿀 수 있다', 'n'); return talk(['다음 이야기에서는 아주르가 꼭 필요하다.\n아주르를 착용하고 다시 오자.']); } const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
-      if (late.length) { const c = await chooseOne(`아직 끝내지 않은 퀘스트가 ${late.length}개 있다.\n지금 넘어가면 다시 할 수 없다. 이야기를 진행할까?`, ['이야기를 진행한다', '조금 더 둘러본다']); if (c) return; } else if (st.ask) { const c = await chooseOne(st.ask, ['그래', '조금 더 둘러본다']); if (c) return; }
+      if (st.need && !st.need()) return talk(st.wait || []); if (azNeed(nextScene())) { AU.ui('no'); toast('수첩의 장비창에서 바꿀 수 있다', 'n'); return talk(['다음 이야기에서는 아주르가 꼭 필요하다.\n아주르를 착용하고 다시 오자.']); } const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
+      if (late.length) { const c = await chooseOne(`아직 끝내지 않은 퀘스트가 ${late.length}개 있다.\n지금 넘어가면 다시 할 수 없다. 이야기를 진행할까?`, ['이야기를 진행한다', '조금 더 둘러본다']); if (c) return; } else if (st.ask) { const c = await chooseOne(st.ask, ['네', '조금 더 둘러본다']); if (c) return; }
       if (st.talk) await talk(st.talk); go = '*'; G.exDone = true;
     };
     const O = { after: null }, add = (k, x) => { const s = new Spot({ id: k, ...x }); s.f = null; G.actors.push(s); T[k] = x.f; return s; }; G.roamGo = k => { go = k; G.exDone = true; };

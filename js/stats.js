@@ -9,7 +9,7 @@ const WPN = { none: { n: '맨손', atk: 0, len: 8, cls: 'wood', icon: null }, wo
 const newHero = () => ({ lv: 1, xp: 0, st: { ...BASE }, sx: { STR: 0, AGI: 0, VIT: 0, END: 0, MAG: 0, MCT: 0 }, pf: { sword: [1, 0], great: [0, 0], one: [0, 0], mana: [0, 0], body: [0, 0], guard: [0, 0], dragon: [0, 0] }, body: 'ark8', wpn: 'wood', pot: 0, mpot: 0, gold: 0, know: {}, items: [], ch: 0, sc: 0, best: 0, time: 0, q: {}, v: 3, cv: 5, mat: {}, charm: {}, got: {} });
 let H = newHero();
 const pf = k => H.pf[k][0];
-const know = k => !!H.know[k] && !(k === 'guard' && isMage()); // 마법사는 막지 못한다
+const know = k => !!H.know[k] && !((k === 'guard' || k === 'heavy') && isMage()); // 마법사는 막지도 세로로 베지도 못한다
 function derive() {
   const s = H.st, L = H.lv - 1, w = WPN[effW()], arm = heroArm(), gw = w.cls === 'great';
   const wm = 1 + pf('sword') * .02 + (gw ? pf('great') * .035 : w.kind ? pf('great') * .03 : 0) + (arm === 'one' ? pf('one') * .03 : 0), body = G.player?.buff > 0 ? 1.25 + pf('body') * .02 : 1, dr = G.player?.awake ? 1.5 + pf('dragon') * .05 : 1;
