@@ -95,7 +95,7 @@ function drawQuests(g, m) {
   L.slice(p0, p0 + 8).forEach((e, i) => { const on = p0 + i === m.i, y = 40 + i * 22; nine(g, on ? 'slot_on' : 'slot', 12, y, 120, 21); icon(g, e.story ? 'menu' : e.hunt ? 'paw' : e.s === 3 ? 'q_done' : e.s === 2 ? 'bang' : e.s === 4 ? 'lock' : 'quest', 15, y + 2); text(g, e.story ? '지금까지의 이야기' : e.hunt ? KN[e.hunt.k] + ' 사냥' : QUEST[e.id].n, 33, y + 4, on ? 'y' : e.s >= 3 ? 'd' : 'w', 9); });
   if (L.length > 8) text(g, `${p0 / 8 + 1}/${Math.ceil(L.length / 8)} ▼`.replace('▼', '쪽'), 72, 218, 'd', 9, 1);
   const e = L[m.i], X = 142; let y = 42; const para = (s, c = 'w', max = 9) => { for (const l of wrap(s, 160).slice(0, max)) { text(g, l, X, y, c); y += 15; } };
-  if (e.story) { const st = STORY[H.ch], c = CHAPTERS[H.ch]; text(g, `제${H.ch + 1}장 ${c.name}`, X, y, 'y'); y += 16; text(g, st[0], X, y, 'd', 9); y += 16; para(st[1]); y += 5; text(g, '지금 할 일', X, y, 'g', 9); y += 13; para(G.obj?.s || st[2], 'y', 3); if (L.length === 1) { y = 196; text(g, '느낌표가 뜬 사람에게 말을 걸면', X, y, 'd', 9); text(g, '퀘스트를 받을 수 있다.', X, y + 12, 'd', 9); } return; }
+  if (e.story) { const st = STORY[H.ch], c = CHAPTERS[H.ch]; text(g, `${chNo(H.ch)} ${c.name}`, X, y, 'y'); y += 16; text(g, st[0], X, y, 'd', 9); y += 16; para(st[1]); y += 5; text(g, '지금 할 일', X, y, 'g', 9); y += 13; para(G.obj?.s || st[2], 'y', 3); if (L.length === 1) { y = 196; text(g, '느낌표가 뜬 사람에게 말을 걸면', X, y, 'd', 9); text(g, '퀘스트를 받을 수 있다.', X, y + 12, 'd', 9); } return; }
   if (e.hunt) { const h = e.hunt; text(g, KN[h.k] + ' 사냥', X, y, 'y'); y += 16; text(g, '사냥 의뢰판', X, y, 'd', 9); y += 16; para(`${h.f}에 ${iga(KN[h.k])} 늘어났다. 수를 줄여 달라는 의뢰다.`); y += 5; text(g, '목표', X, y, 'g', 9); y += 13; text(g, e.s === 2 ? '의뢰판으로 돌아간다' : '마물을 잡는다', X, y, 'y'); text(g, `${h.n}/${h.c}`, 302, y, e.s === 2 ? 'n' : 'w', 11, 2); y += 20; text(g, '보상', X, y, 'g', 9); y += 13; text(g, `은화 ${h.g} · 경험치 ${h.x}`, X, y, 'w'); return; }
   const q = QUEST[e.id], st = H.q[e.id]; text(g, q.n, X, y, 'y'); y += 16; text(g, `${q.ar} · ${q.who}`, X, y, 'd', 9); y += 16; para(q.d, 'w', 6); y += 5; text(g, '목표', X, y, 'g', 9); y += 13; text(g, e.s === 2 ? q.who + '에게 알린다' : q.g, X, y, e.s >= 3 ? 'd' : 'y'); if (q.c > 1) text(g, `${st.n}/${q.c}`, 302, y, st.n >= q.c ? 'n' : 'w', 11, 2); y += 20;
   text(g, '보상', X, y, 'g', 9); y += 13; text(g, `경험치 ${q.xp}` + (q.pot ? ` · 회복약 ${q.pot}` : ''), X, y, 'w'); text(g, ['', '진행 중', '보고할 차례', '완료', '기한이 지났다'][e.s], 302, 218, e.s === 3 ? 'n' : e.s === 4 ? 'd' : 'y', 9, 2);
@@ -103,7 +103,7 @@ function drawQuests(g, m) {
 // ───────── 자유 행동: 여러 곳을 오가며 사람을 만나고 퀘스트를 한다 ─────────
 // 퀘스트를 주는 사람의 대화
 const giver = (id, t) => async a => {
-  const s = qs(id), q = QUEST[id]; if (s === 0) { await talk(t.ask); if (q.main) { qStart(id); if (t.yes) await talk(t.yes); return; } const c = await chooseOne(`‘${q.n}’ 퀘스트를 맡을까?`, ['맡는다', '다음에 한다']); if (c === 0) { qStart(id); await talk(t.yes || [['ark', '제가 해 볼게요.']]); } else if (t.no) await talk(t.no); return; }
+  const s = qs(id), q = QUEST[id]; if (s === 0) { await talk(t.ask); if (q.main) { qStart(id); if (t.yes) await talk(t.yes); return; } const c = await chooseOne(`‘${q.n}’ 퀘스트를 맡을까?`, ['맡는다', '다음에 한다']); if (c === 0) { qStart(id); await talk(t.yes || [['ark', '제가 해 볼게요.']]); if (q.past && H.got?.[q.past + '_' + H.ch]) { await talk(t.past); qAdd(id); } } else if (t.no) await talk(t.no); return; }
   if (s === 1) return talk(t.wait); if (s === 2) { await talk(t.done); qDone(id); return; } return talk(t.after || t.wait);
 };
 const qMark = id => { const s = qs(id); return s === 0 ? 'bang' : s === 2 ? 'q_done' : null; };
@@ -116,7 +116,7 @@ async function roam0(o, lv) {
     if (m.name && !seen[cur]) { seen[cur] = 1; toast(m.name, 'w'); }
     if (m.foes && !clr) { G.rs.clr = false; await fight({ lv: L, foes: m.foes(), goal: m.goal, at: [sp[0], sp[1]], bgm: 'battle', maxAtk: m.maxAtk || 2, setup: m.setup, hint: m.fhint }); AU.play(m.music || 'city'); if (m.cleared) await m.cleared(); G.rs.clr = true; if (m.then) { from = cur; cur = m.then; continue; } }
     let go = null; const T = {}, N = m.npc || {}; const leave = async (st, a) => {
-      if (st.need && !st.need()) return talk(st.wait); const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
+      if (st.need && !st.need()) return talk(st.wait); if (azNeed(nextScene())) { AU.ui('no'); toast('수첩의 장비창에서 바꿀 수 있다', 'n'); return talk(['다음 이야기에서는 아주르가 꼭 필요하다.\n아주르를 착용하고 다시 오자.']); } const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
       if (late.length) { const c = await chooseOne(`아직 끝내지 않은 퀘스트가 ${late.length}개 있다.\n지금 넘어가면 다시 할 수 없다. 이야기를 진행할까?`, ['이야기를 진행한다', '조금 더 둘러본다']); if (c) return; } else if (st.ask) { const c = await chooseOne(st.ask, ['그래', '조금 더 둘러본다']); if (c) return; }
       if (st.talk) await talk(st.talk); go = '*'; G.exDone = true;
     };

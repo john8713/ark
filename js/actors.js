@@ -25,7 +25,9 @@ class Actor {
   set(a, re) {
     if (SITS.test(this.anim) && !SITS.test(a)) { const c = this.seat; this.seat = null; if (c) c.by = null; if (this.z0 !== undefined) { this.zo = this.z0; this.z0 = undefined; } if (!RE && !G.skip && /stand|idle|walk|run/.test(a)) this.rise = [this.anim.startsWith('floor') ? 'floordn' : 'sitdn', 270]; }
     if (this.anim !== a || re) { this.anim = a; this.at = 0; this.fr = 0; } }
-  frames() { return this.mon ? MONDATA[this.spr].anims[this.anim] : CD.anims[this.anim]; }
+  // 무기별 동작은 따로 만든 시트에 있다. 그 시트가 없는 인물은 기본 동작으로 대신한다
+  xok() { return !this.mon && !!CD.xan[this.anim] && !!CD.xmeta[this.spr] && !!IMG['char/x_' + this.spr + '.png']; }
+  frames() { if (this.mon) return MONDATA[this.spr].anims[this.anim]; if (CD.anims[this.anim]) return CD.anims[this.anim]; if (CD.xmeta[this.spr]) img('char/x_' + this.spr + '.png'); return this.xok() ? CD.xan[this.anim] : CD.anims[/^heavy/.test(this.anim) ? 'heavy' : this.anim === 'guards' ? 'guard' : 'atk' + (this.anim.slice(-1) || 1)] || CD.anims.idle; }
   frame() { if (this.rise) { const R = CD.anims[this.rise[0]]; return R[0] + clamp(this.rise[1] / 90 | 0, 0, R[1] - 1); } const A = this.frames(); if (!A) return 0; if (this.fix !== undefined && this.fix !== null) return A[0] + Math.min(A[1] - 1, this.fix); const ms = { walk: 110, run: 78, idle: 210, stand: 340, sit: 620, floor: 620, sitdn: 95, floordn: 105, cast: 150, kneel: 400 }[this.anim] || 100; const i = this.at / ms * (this.anim === 'walk' || this.anim === 'run' ? (this.rate || 1) : 1) | 0; const loop = !/dn$|down|hurt|atk|heavy|dodge|guard|point/.test(this.anim); return A[0] + (loop ? i % A[1] : Math.min(i, A[1] - 1)); }
   tick(dt) {
     this.at += dt; if (this.flash > 0) this.flash -= dt; if (this.sitTick(dt)) return;
@@ -57,14 +59,17 @@ class Actor {
     if (this.mon) {
       const m = MONDATA[this.spr]; let im = IMG['mon/' + this.spr + '.png']; if (!im) { img('mon/' + this.spr + '.png'); return; } if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec'); const f = this.frame(); g.drawImage(im, (f % m.cols) * m.w, ((f / m.cols | 0) + (this.face < 0 ? m.rows : 0)) * m.h, m.w, m.h, X - (m.w >> 1) + (this.ox || 0) * this.face, Y - m.h + (this.foot ?? 2), m.w, m.h);
     } else {
-      const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } const f = this.frame(), mt = CD.meta[this.spr][f], L = this.face < 0; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
-      const bx = X - (Z >> 1), by = Y - (Z === 32 ? 30 : 22), wp = this.wpn, wi = wp !== 'none' && IMG[`char/w_${this.kid ? 'stick' : wp}.png`];
+      const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } const xk = this.xok(), f = this.frame(), mt = xk ? CD.xmeta[this.spr][f] : CD.meta[this.spr][f], L = this.face < 0, rw = xk ? CD.xrows : CD.rows; if (xk) im = IMG['char/x_' + this.spr + '.png']; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
+      const bx = X - (Z >> 1), by = Y - (Z === 32 ? 30 : 22), wp = this.wpn, wn = this.kid ? 'stick' : WPN[wp]?.sp || wp, wi = wp !== 'none' && (IMG[`char/w_${wn}.png`] || void img(`char/w_${wn}.png`)), wk = WPN[wp]?.kind;
       const wd = (hx, hy, a) => { let k = Math.round(a / 15) % 24; if (L) k = (36 - k) % 24; g.drawImage(this.flash > 0 ? tinted(wi, this.flashC || '#f8f4ec') : wi, (k % 8) * 64, (k >> 3) * 64, 64, 64, X + Math.round(hx) * this.face - 32, Y + Math.round(hy) - 32, 64, 64); };
-      const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && !this.armed && !this.noBack && !/lie|down|sit|floor/.test(this.anim) && !this.rise;
+      const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && wk !== 'gaunt' && !this.armed && !this.noBack && !/lie|down|sit|floor/.test(this.anim) && !this.rise;
       if (this.aura) { const au = IMG['fx/aura.png']; if (au) g.drawImage(au, ((G.t / 90 | 0) % 4) * 48, 0, 48, 48, X - 24, Y - 38, 48, 48); }
       if (back) wd(3, -21, 128); if (show && !mt[3]) wd(mt[0], mt[1], mt[2]);
-      g.drawImage(im, (f % CD.cols) * Z, ((f / CD.cols | 0) + (L ? CD.rows : 0)) * Z, Z, Z, bx, by, Z, Z);
+      g.drawImage(im, (f % CD.cols) * Z, ((f / CD.cols | 0) + (L ? rw : 0)) * Z, Z, Z, bx, by, Z, Z);
       if (show && mt[3]) wd(mt[0], mt[1], mt[2]);
+      if (wk === 'gaunt' && show) wd(xk ? mt[5] : mt[0] - 5, xk ? mt[6] : mt[1] + 2, mt[2]);
+      if (wk === 'bow' && show && xk && /b1$|yb$/.test(this.anim)) { const i = f - CD.xan[this.anim][0], hv = this.anim === 'heavyb', on = hv ? i < 2 : i > 0 && i < 3; if (on) { const y = Math.round(Y + mt[1]), x0 = X + Math.round(mt[5]) * this.face, x1 = X + Math.round(mt[0] + 6) * this.face; g.fillStyle = '#ecd4a4'; g.fillRect(Math.min(x0, x1), y, Math.abs(x1 - x0), 1); g.fillStyle = '#f8f4ec'; g.fillRect(x1 - (this.face < 0 ? 2 : 0), y - 1, 2, 3); } }
+      const xs = xk && this.trail && CD.xslash[this.anim]; if (xs && show) { const i = f - CD.xan[this.anim][0], si = IMG[`fx/slashx_${wk === 'dagger' ? 11 : 16}.png`] || void img(`fx/slashx_${wk === 'dagger' ? 11 : 16}.png`), k = xs[0] + i; if (si) { g.save(); g.translate(X, 0); if (L) g.scale(-1, 1); g.drawImage(si, (k % 8) * 64, (k >> 3) * 64, 64, 64, -32, Y - 56, 64, 64); g.restore(); } }
       if (wp === 'dual' && show) wd(mt[0] - 5, mt[1] + 1, mt[2] + 25);
       const sd = SLASHDATA[this.anim]; if (sd && show && this.trail) { const i = f - CD.anims[this.anim][0], w = WPN[wp] || {}, len = this.kid ? 11 : w.len || this.wlen || 16, si = IMG[`fx/slash_${this.kid ? 'wood' : this.slashC || w.slash || 'steel'}_${len}.png`], k = sd[0] + i; if (si) { g.save(); g.translate(X, 0); if (L) g.scale(-1, 1); g.drawImage(si, (k % 8) * 64, (k >> 3) * 64, 64, 64, -32, Y - 56, 64, 64); g.restore(); } }
     }
@@ -77,13 +82,41 @@ const MOVES = {
   atk1: { d: [46, 46, 54, 90], act: [1, 2], m: 1, sp: 4, kb: 1.1, hs: 50, step: 1.5, next: 'atk2', cancel: 3 },
   atk2: { d: [46, 46, 54, 96], act: [1, 2], m: 1.05, sp: 4, kb: 1.2, hs: 55, step: 1.5, next: 'atk3', cancel: 3 },
   atk3: { d: [50, 40, 54, 54, 120], act: [2, 3], m: 1.45, sp: 6, kb: 2.6, hs: 75, step: 2.8, next: null, cancel: 4 },
+  // 한손검: 짧은 간격으로 고르게 벤다
+  atkc1: { d: [40, 38, 44, 72], act: [1, 2], m: .84, sp: 3.4, kb: 1, hs: 42, step: 1.6, next: 'atk2', cancel: 3 },
+  atkc2: { d: [40, 38, 44, 72], act: [1, 2], m: .88, sp: 3.4, kb: 1, hs: 42, step: 1.6, next: 'atk3', cancel: 3 },
+  atkc3: { d: [46, 34, 44, 48, 104], act: [2, 3], m: 1.22, sp: 5, kb: 2.2, hs: 65, step: 2.8, next: null, cancel: 4 },
+  heavyc: { an: 'heavy', d: [76, 76, 40, 54, 100, 104], act: [2, 3], m: 1.95, sp: 13, kb: 2.8, hs: 90, step: 2.8, hv: 1, cancel: 5 },
+  // 단검: 한 방은 약하지만 멈추지 않고 이어진다
+  atkd1: { d: [26, 26, 34, 44], act: [1, 2], m: .52, sp: 2.2, kb: .5, hs: 26, step: 1.7, next: 'atk2', cancel: 3 },
+  atkd2: { d: [26, 26, 34, 44], act: [1, 2], m: .52, sp: 2.2, kb: .5, hs: 26, step: 1.4, next: 'atk3', cancel: 3 },
+  atkd3: { d: [36, 26, 40, 40, 84], act: [2, 3], m: .86, sp: 3.4, kb: 1.4, hs: 44, step: 4, next: null, cancel: 4 },
+  heavyd: { d: [60, 60, 40, 50, 80, 90], act: [2, 3], m: 1.6, sp: 11, kb: 1.6, hs: 70, step: 6.4, hv: 1, cancel: 4 },
+  // 방패: 느리고 약한 대신 멀리 밀쳐 낸다
+  atks1: { d: [56, 50, 58, 96], act: [1, 2], m: .78, sp: 4, kb: 2.2, hs: 60, step: 2, next: 'atk2', cancel: 3 },
+  atks2: { d: [56, 50, 58, 100], act: [1, 2], m: .82, sp: 4, kb: 2.2, hs: 60, step: 1.8, next: 'atk3', cancel: 3 },
+  atks3: { d: [66, 50, 56, 60, 130], act: [2, 3], m: 1.3, sp: 7, kb: 4, hs: 90, step: 4.2, next: null, cancel: 4 },
+  heavys: { d: [100, 96, 46, 60, 130, 130], act: [2, 3], m: 2, sp: 15, kb: 3.6, hs: 110, step: 2.4, hv: 1, cancel: 5, stun: 700 },
+  // 활: 당기는 시간이 길고, 화살은 떨어진 적에게 닿는다
+  atkb1: { d: [90, 110, 110, 90, 90], act: [3, 3], m: 1.35, sp: 4.5, kb: .9, hs: 30, step: 0, next: 'atk1', cancel: 4, shoot: 1 },
+  heavyb: { d: [120, 120, 60, 90, 110, 110], act: [2, 2], m: 1.9, sp: 14, kb: 2.4, hs: 60, step: 0, hv: 1, cancel: 4, shoot: 2 },
+  // 건틀렛: 바짝 붙어 빠르게 두들기고 마지막에 올려친다
+  atkg1: { d: [34, 30, 38, 52], act: [1, 2], m: .58, sp: 2.6, kb: .7, hs: 34, step: 1.9, next: 'atk2', cancel: 3 },
+  atkg2: { d: [32, 30, 38, 52], act: [1, 2], m: .62, sp: 2.6, kb: .7, hs: 34, step: 1.9, next: 'atk3', cancel: 3 },
+  atkg3: { d: [48, 40, 44, 56, 110], act: [2, 3], m: 1.3, sp: 5, kb: 1.2, hs: 85, step: 2.2, next: null, cancel: 4, up: 1 },
+  heavyg: { d: [80, 80, 40, 60, 110, 110], act: [2, 3], m: 2.05, sp: 14, kb: 3.6, hs: 115, step: 4.4, hv: 1, cancel: 5 },
   heavy: { d: [90, 90, 44, 60, 120, 130], act: [2, 3], m: 2.3, sp: 16, kb: 3.4, hs: 105, step: 2.4, hv: 1, cancel: 5 },
   jatk: { d: [60, 50, 170], act: [1, 2], m: 1.2, sp: 5, kb: 1.6, hs: 60, air: 1, cancel: 9 }
 };
+// 회복약은 한 번 마시면 잠시 뒤에야 다시 마실 수 있다
+const POTCD = 8000, potWait = () => { const w = (G.potT || 0) - G.t; return w > 0 && w <= POTCD ? w : 0; };
+// 무기 종류마다 쓰는 동작
+const KMV = { sword: 'c', dagger: 'd', shield: 's', gaunt: 'g', bow: 'b' };
 class Hero extends Actor {
-  constructor(x, z, o = {}) { super(H.body, x, z, { wpn: H.wpn, kid: H.body === 'ark8', ...o }); this.st = 'free'; const d = derive(); this.hp = d.hp; this.mp = d.mp; this.sp = d.sp; this.hero = 1; this.combo = 0; this.inv = 0; this.buff = 0; this.awake = 0; this.focus = 0; this.lagHp = 1; }
-  refresh() { this.spr = H.body; this.wpn = H.wpn; this.kid = H.body === 'ark8'; }
-  go(st, an) { this.st = st; if (an) this.set(an, 1); this.ft = 0; this.fi = 0; this.hitSet = null; this.trail = false; }
+  mv(n) { const k = this.lis ? 0 : KMV[WPN[this.wpn]?.kind]; if (!k) return n; if (n === 'heavy') return 'heavy' + k; if (/^atk[123]$/.test(n)) return k === 'b' ? 'atkb1' : 'atk' + k + n.slice(3); return n; }
+  constructor(x, z, o = {}) { super(H.body, x, z, { wpn: effW(), kid: H.body === 'ark8', ...o }); gearLoad(); this.lis = /^lisette/.test(H.body); this.st = 'free'; const d = derive(); this.hp = d.hp; this.mp = d.mp; this.sp = d.sp; this.hero = 1; this.combo = 0; this.inv = 0; this.buff = 0; this.awake = 0; this.focus = 0; this.lagHp = 1; }
+  refresh() { this.lis = /^lisette/.test(H.body); this.spr = H.body; this.wpn = effW(); gearLoad(); this.kid = H.body === 'ark8'; }
+  go(st, an) { this.st = st; if (an) this.set(an, 1); this.ft = 0; this.fi = 0; this.hitSet = null; this.shot = 0; this.trail = false; }
   tick(dt) {
     const D = this.D = derive(), s = dt / 1000; this.at += dt; this.flash -= dt; this.inv -= dt; this.focus -= dt; if (this.buff > 0) { this.buff -= dt; if (this.buff <= 0) this.aura = this.awake > 0; } if (this.awake > 0) { this.awake -= dt; this.hp = Math.min(D.hp, this.hp + D.hp * .05 * s); if (this.awake <= 0) this.aura = this.buff > 0; }
     if (this.st !== 'dead') { this.hp = Math.min(D.hp, this.hp + D.hpr * s); this.mp = Math.min(D.mp, this.mp + D.mpr * s); if (!/atk|heavy|dodge|guard/.test(this.st)) this.sp = Math.min(D.sp, this.sp + D.spr * s); }
@@ -99,7 +132,7 @@ class Hero extends Actor {
     if (this.y > 0 || this.vy > 0) { this.y += this.vy * dt / 16.7; this.vy -= .26 * dt / 16.7; if (this.y <= 0) { this.y = 0; this.vy = 0; AU.fx('land'); this.dust(); if (this.st === 'jump' || this.st === 'jatk') this.go('free'); } }
     switch (this.st) {
       case 'free': {
-        const dist = a => Math.abs(a.x - this.x) + Math.abs(a.z - this.z) * 1.4 - (a.kind === 'item' ? 6 : 0); const near = this.near = hotNear(this) ? undefined : G.actors.filter(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18).sort((a, b) => dist(a) - dist(b))[0];
+        const dist = a => Math.abs(a.x - this.x) + Math.abs(a.z - this.z) * 1.4 - (a.kind === 'item' ? 12 : 0) + (a.fol ? 14 : 0); const near = this.near = hotNear(this) ? undefined : G.actors.filter(a => a.talk && Math.abs(a.x - this.x) < 26 && Math.abs(a.z - this.z) < 18).sort((a, b) => dist(a) - dist(b))[0];
         if (near && (peek('atk') || peek('ok'))) { flush(); near.talk(near); return; } if (peek('ok')) hit('ok');
         if (fight) {
           if (P.heavy !== 0 && know('heavy') && hit('heavy')) return this.startHeavy(D);
@@ -115,8 +148,9 @@ class Hero extends Actor {
       }
       case 'jump': if (ax || az) { this.move(ax * 1.5 * D.mspd, az * 1.2, dt); if (ax) this.face = ax; } this.set('jump'); this.fix = this.vy > 0 ? 0 : 1; if (fight && hit('atk')) { this.go('jatk', 'jatk'); AU.swing(WPN[this.wpn].cls); } break;
       case 'atk1': case 'atk2': case 'atk3': case 'jatk': this.swing(dt, D); break;
-      case 'charge': { this.ft += dt; this.fix = this.ft < 70 ? 0 : 1; const full = 620; if (this.ft > full && !this.chg) { this.chg = 1; AU.tone(990, .08, { v: .05 }); addFx('spark', this.x + this.face * -4, this.z, 38, { row: 0 }); } if (ax) this.face = ax; if ((!inp.down.heavy && this.ft > 110) || this.ft > 2400) { const mul = this.ft > full ? 1.45 : 1; G.onRelease?.(this.ft); this.go('heavy', 'heavy'); this.fi = 2; this.mul = mul; if (mul > 1) borea(this, D); AU.swing(WPN[this.wpn].cls === 'wood' ? 'wood' : 'great'); } if (P.dodge !== 0 && hit('dodge')) this.startDodge(ax, az, D); break; }
+      case 'charge': { this.ft += dt; this.fix = this.ft < 70 ? 0 : 1; const full = 620; if (this.ft > full && !this.chg) { this.chg = 1; AU.tone(990, .08, { v: .05 }); addFx('spark', this.x + this.face * -4, this.z, 38, { row: 0 }); } if (ax) this.face = ax; if ((!inp.down.heavy && this.ft > 110) || this.ft > 2400) { const mul = this.ft > full ? 1.45 : 1; G.onRelease?.(this.ft); { const a = this.mv('heavy'); this.go('heavy', MOVES[a].an || a); } this.fi = 2; this.mul = mul; if (mul > 1) borea(this, D); AU.swing(WPN[this.wpn].cls === 'wood' ? 'wood' : 'great'); } if (P.dodge !== 0 && hit('dodge')) this.startDodge(ax, az, D); break; }
       case 'heavy': this.swing(dt, D); break;
+      case 'lunge': this.lungeTick(dt, D); break;
       case 'dodge': { this.ft += dt; const T = 330, p = this.ft / T; this.fix = Math.min(3, p * 4 | 0); this.move(this.dx * 3.3 * (1 - p * .55) * D.mspd, this.dz * 3 * (1 - p * .55), dt); if (p >= 1) { this.dust(); this.go('free'); } break; }
       case 'guard': this.gt += dt; if (ax) this.face = ax; if (!inp.down.guard || this.sp <= 0) this.go('free'); else if (know('heavy') && hit('atk') && this.bind > 0) this.startAtk('atk3', D); this.bind -= dt; break;
       case 'hurt': this.ft += dt; this.fix = this.ft < 90 ? 0 : 1; if (this.ft > 240) this.go('free'); break;
@@ -124,25 +158,42 @@ class Hero extends Actor {
       case 'dead': this.ft += dt; this.fix = this.ft < 200 ? 0 : 1; break;
     }
   }
-  startAtk(n, D) { const m = MOVES[n]; this.weakHit = !this.use(m.sp); this.go(n, n); this.mul = 1; }
-  startHeavy(D) { if (this.sp < 10) { AU.ui('no'); this.spFlash = 300; return; } this.use(MOVES.heavy.sp); this.go('charge', 'heavy'); this.chg = 0; }
+  startAtk(n, D) { const a = this.mv(n), m = MOVES[a]; this.weakHit = !this.use(m.sp); this.go(n, m.an || a); this.mul = 1; }
+  startHeavy(D) { if (this.lis) return this.lunge(D); if (this.sp < 10) { AU.ui('no'); this.spFlash = 300; return; } { const a = this.mv('heavy'); this.use(MOVES[a].sp); this.go('charge', MOVES[a].an || a); } this.chg = 0; }
   startDodge(ax, az, D) { if (this.sp < 8) { this.spFlash = 300; AU.ui('no'); return; } this.use(14 - Math.min(5, D.mspd * 2)); if (!ax && !az) ax = -this.face; const n = Math.hypot(ax, az); this.dx = ax / n; this.dz = az / n; if (ax) this.face = ax; this.go('dodge', 'dodge'); this.inv = Math.max(this.inv, 270); this.dodgeT = G.t; AU.fx('dodge'); this.dust(); train('AGI', .35); G.onDodge?.(); }
-  reinforce(D) { if (!know('body')) return; const c = 10 * Math.max(.5, 1 - H.st.MCT * .012 - pf('mana') * .015); if (this.buff > 0) return; if (this.mp < c) { this.mpFlash = 300; AU.ui('no'); return; } this.mp -= c; this.buff = 8000 + pf('body') * 300; this.aura = 1; this.flash = 80; this.flashC = '#78bce4'; AU.fx('heal'); prof('body', 5); prof('mana', 4); train('MAG', 1.6); train('MCT', 2.2); }
-  potion(D) { if (H.pot <= 0 || this.hp >= D.hp || this.st === 'dead') { AU.ui('no'); return; } H.pot--; this.hp = Math.min(D.hp, this.hp + D.hp * .45); addFx('num', this.x, this.z, 34, { s: '+' + Math.round(D.hp * .45), c: 'n' }); AU.fx('heal'); }
+  reinforce(D) { if (this.lis) return this.ruru(D); if (!know('body')) return; const c = 10 * Math.max(.5, 1 - H.st.MCT * .012 - pf('mana') * .015); if (this.buff > 0) return; if (this.mp < c) { this.mpFlash = 300; AU.ui('no'); return; } this.mp -= c; this.buff = 8000 + pf('body') * 300; this.aura = 1; this.flash = 80; this.flashC = '#78bce4'; AU.fx('heal'); prof('body', 5); prof('mana', 4); train('MAG', 1.6); train('MCT', 2.2); }
+  // ── 리제트의 기술 ──
+  // 질풍 찌르기: 적 사이를 꿰뚫고 지나간다. 회피에 성공한 직후라면 세 번 찌른다
+  lunge(D) { if (this.sp < 12) { AU.ui('no'); this.spFlash = 300; return; } this.use(14); const ax = (inp.down.right ? 1 : 0) - (inp.down.left ? 1 : 0); if (ax) this.face = ax; this.tri = this.focus > 0 ? 3 : 1; this.focus = 0; this.go('lunge', 'atk3'); this.hitSet = new Set(); this.shown = 0; this.inv = Math.max(this.inv, 330); AU.fx('dodge'); AU.swing('blade'); this.dust(); if (this.tri > 1) addFx('num', this.x, this.z, 40, { s: '연속 찌르기', c: 'b' }); }
+  lungeTick(dt, D) {
+    this.ft += dt; const t = this.ft, go = 70, end = 230; this.fix = t < go ? 0 : t < end ? 2 : 4; this.trail = t >= go && t < end + 40;
+    if (t >= go && t < end) {
+      this.move(this.face * 7.2, 0, dt); if ((this.shown += dt) > 34) { this.shown = 0; addFx('spark', this.x - this.face * 14, this.z, 16, { row: 2 }); }
+      for (const e of [...G.actors]) { if (e === this || !(e instanceof Foe) || e.dead || this.hitSet.has(e)) continue; const dx = (e.x - this.x) * this.face; if (dx > -14 && dx < 26 + e.hr && Math.abs(e.z - this.z) < 15) { this.hitSet.add(e); const n = this.tri; for (let i = 0; i < n; i++) setTimeout(() => { if (G.player !== this || e.dead || !G.controls) return; const cr = Math.random() * 100 < D.crit + 15, d = Math.max(1, Math.round(D.atk * (n > 1 ? 1.35 : 1.9) * rnd(.94, 1.06) * (cr ? D.cdmg / 100 : 1) - (e.def || 0) * .5)); if (e.hurtBy(this, d, { kb: this.face * .7, hv: 1, cr }) === 'block') { AU.clang(); return; } AU.impact('blade', e.mat || 'flesh', 1); stop(48); shake(2, 100); addFx('spark', e.x, e.z, 12 + i * 5, { row: 2 }); addFx('num', e.x + rnd(-6, 6), e.z, Math.min(60, e.ht || 24) + 4 + i * 8, { s: d, c: cr ? 'y' : 'w', big: cr }); }, i * 85); } }
+    }
+    if (t > end + 60 && know('dodge') && hit('dodge')) { const ax = (inp.down.right ? 1 : 0) - (inp.down.left ? 1 : 0), az = (inp.down.down ? 1 : 0) - (inp.down.up ? 1 : 0); return this.startDodge(ax, az, D); } if (t > end + 150) this.go('free');
+  }
+  // 루루의 마력탄: 가까운 적 셋을 맞혀 잠깐 앞이 안 보이게 만든다
+  ruru(D) {
+    if ((this.ruT || 0) > G.t) { AU.ui('no'); return; } if (this.mp < 8) { this.mpFlash = 300; AU.ui('no'); return; } this.mp -= 8; this.ruT = G.t + 5000; AU.fx('squeak'); addFx('num', this.x, this.z, 44, { s: '캬!', c: 'y' });
+    const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.gone && (!e.wild || e.hot || Math.abs(e.x - this.x) < 150)).sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z)).slice(0, 3); for (let i = 0; i < 3; i++) { const e = es[i % Math.max(1, es.length)]; G.fx.push(bolt(this, e, i, D)); }
+  }
+  potion(D) { if (H.pot <= 0 || this.hp >= D.hp || this.st === 'dead') { AU.ui('no'); return; } if (potWait() > 0) { AU.ui('no'); G.potFlash = 300; return; } G.potT = G.t + POTCD; H.pot--; this.hp = Math.min(D.hp, this.hp + D.hp * .45); addFx('num', this.x, this.z, 34, { s: '+' + Math.round(D.hp * .45), c: 'n' }); AU.fx('heal'); }
   swing(dt, D) {
-    const n = this.st, m = MOVES[n]; this.ft += dt * D.aspd * (this.awake > 0 ? 1.2 : 1); if (this.fi === 0 && this.ft === 0) AU.swing(WPN[this.wpn].cls);
+    const n = this.st, m = MOVES[this.mv(n)]; this.ft += dt * D.aspd * (this.awake > 0 ? 1.2 : 1); if (this.fi === 0 && this.ft === 0) AU.swing(WPN[this.wpn].cls);
     if (this.ft >= m.d[this.fi]) { this.ft -= m.d[this.fi]; this.fi++; if (this.fi === m.act[0] && n !== 'heavy') AU.swing(WPN[this.wpn].cls); if (this.fi >= m.d.length) { if (n === 'jatk') { this.fi = m.d.length - 1; } else return this.go('free'); } }
     this.fix = this.fi; this.trail = this.fi >= m.act[0] && this.fi <= m.act[1] + 1; const on = this.fi >= m.act[0] && this.fi <= m.act[1];
     if (on && !m.air) { const e = this.hitSet?.size; if (!e) this.move(this.face * m.step, 0, dt); }
     if (m.air) this.move(this.face * 1.1, 0, dt);
-    if (on) { this.hitSet ||= new Set(); const reach = (this.kid ? 24 : 12 + WPN[this.wpn].len), hv = m.hv; for (const e of [...G.actors, ...(G.targets || [])]) { if (e === this || !e.hurtBy || e.dead || this.hitSet.has(e)) continue; const dx = (e.x - this.x) * this.face; if (dx > -8 && dx < reach + e.hr && Math.abs(e.z - this.z) < 13 + (e.zr || 0) && this.y < (e.ht || 24) + (e.y || 0) && (e.y || 0) < 40) { this.hitSet.add(e); this.strike(e, m, D); } } }
+    if (m.shoot) { if (on && !this.shot) { this.shot = 1; const hv = m.shoot > 1; AU.swing('blade'); arrow(this, { v: hv ? 9 : 7, far: hv ? 300 : 230, pierce: hv, hv, hit: e => { this.mul2 = 1; this.strike(e, m, D); } }); this.kx = -this.face * (hv ? 1.6 : .5); } }
+    else if (on) { this.hitSet ||= new Set(); const reach = (this.kid ? 24 : 12 + WPN[this.wpn].len), hv = m.hv; for (const e of [...G.actors, ...(G.targets || [])]) { if (e === this || !e.hurtBy || e.dead || this.hitSet.has(e)) continue; const dx = (e.x - this.x) * this.face; if (dx > -8 && dx < reach + e.hr && Math.abs(e.z - this.z) < 13 + (e.zr || 0) && this.y < (e.ht || 24) + (e.y || 0) && (e.y || 0) < 40) { this.hitSet.add(e); this.strike(e, m, D); } } }
     if (n !== 'jatk' && this.fi >= m.cancel || (this.fi >= m.act[1] && this.hitSet?.size && n !== 'heavy' && this.ft > 20)) { const ax = (inp.down.right ? 1 : 0) - (inp.down.left ? 1 : 0), az = (inp.down.down ? 1 : 0) - (inp.down.up ? 1 : 0), P = G.perm || {}; if (know('dodge') && P.dodge !== 0 && hit('dodge')) { if (ax) this.face = ax; return this.startDodge(ax, az, D); } if (know('heavy') && P.heavy !== 0 && hit('heavy')) { if (ax) this.face = ax; return this.startHeavy(D); } if (m.next && !G.noCombo && hit('atk')) { if (ax) this.face = ax; return this.startAtk(m.next, D); } if (this.fi >= m.cancel && (ax || az) && this.ft > 30) return this.go('free'); }
   }
   strike(e, m, D) {
-    const cr = Math.random() * 100 < D.crit || this.focus > 0, w = WPN[this.wpn]; let d = D.atk * m.m * (this.mul || 1) * rnd(.92, 1.08) * (cr ? D.cdmg / 100 : 1) * (this.weakHit ? .6 : 1); d = Math.max(1, Math.round(d - (e.def || 0) * .6)); this.focus = 0;
-    const r = e.hurtBy(this, d, { kb: m.kb * this.face * (this.awake > 0 ? 1.5 : 1), hv: m.hv, cr, move: this.st }); if (r === 'block') { AU.clang(); stop(50); shake(1, 80); addFx('spark', (this.x + e.x) / 2, e.z, 16, { row: 1 }); this.kx = -this.face * 1.4; return; } if (r === 'miss') return;
+    const cr = Math.random() * 100 < D.crit || this.focus > 0, w = WPN[this.wpn], bk = w.kind === 'dagger' && e.face && (e.x - this.x) * e.face > 0; let d = D.atk * m.m * (bk ? 1.5 : 1) * (this.mul || 1) * rnd(.92, 1.08) * (cr ? D.cdmg / 100 : 1) * (this.weakHit ? .6 : 1); d = Math.max(1, Math.round(d - (e.def || 0) * .6)); this.focus = 0;
+    const r = e.hurtBy(this, d, { kb: m.kb * this.face * (this.awake > 0 ? 1.5 : 1), hv: m.hv, cr, move: this.st, up: m.up, stun: m.stun }); if (bk && r !== 'block' && r !== 'miss' && this.st !== 'atk2') addFx('num', e.x, e.z, Math.min(60, e.ht || 24) + 18, { s: '급소', c: 'y' }); if (r === 'block') { AU.clang(); stop(50); shake(1, 80); addFx('spark', (this.x + e.x) / 2, e.z, 16, { row: 1 }); this.kx = -this.face * 1.4; return; } if (r === 'miss') return;
     AU.impact(w.cls, e.mat || 'flesh', m.hv); stop(m.hs + (cr ? 5 : 0)); shake(m.hv ? 3 : cr ? 2 : 1, m.hv ? 170 : 100); addFx('spark', e.x - this.face * 3, e.z, (e.y || 0) + Math.min(18, (e.ht || 24) * .55), { row: w.slash === 'ice' || this.awake > 0 ? 2 : 0 }); if (e.showNum !== 0) addFx('num', e.x + rnd(-4, 4), e.z, (e.y || 0) + Math.min(60, e.ht || 24) + 4, { s: d, c: cr ? 'y' : 'w', big: cr });
-    train('STR', m.hv ? .5 : .22); prof('sword', .5); if (w.cls === 'great') prof('great', .7); if (heroArm() === 'one') prof('one', .7);
+    train('STR', m.hv ? .5 : .22); prof('sword', .5); if (w.cls === 'great' || w.kind) prof('great', .7); if (heroArm() === 'one') prof('one', .7);
   }
   hurtFrom(e, dmg, o = {}) {
     if (this.st === 'dead' || !G.controls) return 'miss'; const D = this.D || derive();
@@ -178,6 +229,15 @@ const FOE = {
   boar: { spr: 'boar', hp: 1500, atk: 24, spd: .95, reach: 100, wind: 620, act: 620, rec: 820, cd: 650, xp: 44, hr: 15, ht: 24, charge: 3.6, hv: 1, poise: 60, snd: 'growl' },
   ape: { spr: 'ape', hp: 2200, atk: 30, spd: 1, reach: 30, wind: 520, act: 130, rec: 720, cd: 520, xp: 80, hr: 14, ht: 38, hv: 1, poise: 90, snd: 'roar' },
   crab: { spr: 'crab', hp: 460, atk: 22, spd: .7, reach: 28, wind: 520, act: 130, rec: 900, cd: 650, xp: 50, hr: 17, ht: 22, mat: 'shell', def: 14, poise: 80, shell: 1 },
+  // 다른 무기를 쓰는 무리. qk: 퀘스트와 의뢰에서는 같은 무리로 센다
+  archer: { spr: 'bandit', qk: 'bandit', hp: 110, atk: 11, spd: 1.05, reach: 200, wind: 620, act: 120, rec: 520, cd: 1100, xp: 19, wpn: 'bw1', mv: 'atkb1', shoot: 1, poise: 30 },
+  cutter: { spr: 'thug', qk: 'bandit', hp: 120, atk: 8, spd: 1.55, reach: 20, wind: 260, act: 90, rec: 420, cd: 620, xp: 19, wpn: 'dg1', combo: ['atkd1', 'atkd2', 'atkd3'], poise: 34 },
+  guarder: { spr: 'bandit2', qk: 'bandit', hp: 240, atk: 12, spd: .95, reach: 22, wind: 420, act: 120, rec: 560, cd: 760, xp: 26, wpn: 'sh1', combo: ['atks1', 'atks3'], guard: .42, poise: 70 },
+  boxer: { spr: 'thug2', qk: 'bandit', hp: 170, atk: 9, spd: 1.35, reach: 20, wind: 280, act: 90, rec: 460, cd: 640, xp: 23, wpn: 'gl1', combo: ['atkg1', 'atkg2', 'atkg3'], poise: 48 },
+  gobow: { spr: 'goblin', qk: 'goblin', hp: 90, atk: 8, spd: 1.15, reach: 180, wind: 600, act: 110, rec: 500, cd: 1200, xp: 15, wpn: 'bw1', mv: 'atkb1', shoot: 1, poise: 26 },
+  crowbow: { spr: 'crow', qk: 'crow', hp: 480, atk: 40, spd: 1.15, reach: 200, wind: 580, act: 120, rec: 500, cd: 1150, xp: 70, wpn: 'bw2', mv: 'atkb1', shoot: 1, poise: 50 },
+  crowdg: { spr: 'crow', qk: 'crow', hp: 540, atk: 34, spd: 1.6, reach: 22, wind: 260, act: 90, rec: 420, cd: 620, xp: 72, wpn: 'dg3', combo: ['atkd1', 'atkd2', 'atkd3'], poise: 60 },
+  dollsh: { spr: 'doll', qk: 'doll', hp: 250, poise: 80, atk: 12, spd: .95, reach: 22, wind: 420, act: 120, rec: 540, cd: 740, xp: 26, wpn: 'sh2', combo: ['atks1', 'atks2'], guard: .4, mat: 'wood', drop: 'part' },
   goblin: { spr: 'goblin', hp: 130, poise: 42, atk: 9, spd: 1.15, reach: 20, wind: 320, act: 110, rec: 460, cd: 560, xp: 14, wpn: 'dagger', mv: 'atk1' },
   bandit: { spr: 'bandit', hp: 150, atk: 11, spd: 1.05, reach: 24, wind: 380, act: 110, rec: 480, cd: 620, xp: 17, wpn: 'iron', mv: 'atk1', poise: 48 },
   bandit2: { spr: 'bandit2', hp: 300, atk: 17, spd: .95, reach: 26, wind: 480, act: 120, rec: 560, cd: 620, xp: 34, wpn: 'club', mv: 'heavy', hv: 1, poise: 50 },
@@ -207,9 +267,12 @@ class Foe extends Actor {
     if (this.guard && !open && this.s !== 'act' && this.s !== 'wind' && Math.random() < this.guard) { this.set('guard'); this.s = 'grd'; this.tm = 320; return 'block'; }
     this.hp -= d; this.flash = 75; this.flashC = '#f8f4ec'; if (this.snd2) AU.fx(this.snd2); this.po += d * (o.hv ? 1.6 : 1); const P = this.poise || 0; this.kx = o.kb * (P > 50 ? .25 : P ? .55 : 1);
     if (this.hp <= 0) return this.die(p, o); if (this.idle) { this.set('hurt', 1); this.s = 'hurt'; this.tm = 160; return; }
-    if (this.s === 'stag') return; if (P && !o.hv && (this.s === 'wind' || this.s === 'act')) return; if (!P || this.po > P || o.hv) { this.po = 0; this.s = 'hurt'; this.tm = o.hv ? 420 : 240; this.set('hurt', 1); this.trail = false; if (o.hv && !P) { this.vy = 2; this.y = .1; } } else if (this.s === 'idle') this.cdT = Math.min(this.cdT, 300);
+    // 강공격을 잇달아 맞으면 밀리고 굳는 시간이 점점 짧아지고, 네 번째부터는 버틴다
+    let hvk = 1; if (o.hv) { this.hvn = G.t - (this.hvT || -9999) < 1500 ? (this.hvn || 0) + 1 : 0; this.hvT = G.t; hvk = [1, .88, .74, .56][Math.min(3, this.hvn)]; this.kx *= hvk; if (this.hvn > 3 && this.s !== 'stag') { this.kx *= .5; if (this.s === 'idle' || this.s === 'rec') this.cdT = Math.min(this.cdT, 60); return; } }
+    if (o.stun && this.s !== 'stag' && !(P > 180) && this.hvn < 2) { this.s = 'stag'; this.tm = o.stun; this.set('hurt', 1); this.trail = false; return; }
+    if (this.s === 'stag') return; if (P && !o.hv && (this.s === 'wind' || this.s === 'act')) return; if (!P || this.po > P || o.hv) { this.po = 0; this.s = 'hurt'; this.tm = o.hv ? 350 * hvk : 240; if (o.hv) this.cdT = Math.min(this.cdT, 260); this.set('hurt', 1); this.trail = false; if (o.hv && !P) { this.vy = 2; this.y = .1; } else if (o.up && P < 90) { this.vy = 2.6; this.y = .1; } } else if (this.s === 'idle') this.cdT = Math.min(this.cdT, 300);
   }
-  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) { const n = killXp(this); addFx('num', this.x, this.z, (this.mon ? Math.min(50, this.ht || 24) : 40) + 12, { s: '경험치 +' + n, c: 'y', life: 1200 }); gainXp(n, 'kill'); } questKill(this.qk || this.k); huntKill(this.k); this.onDie?.(this); }
+  die(p, o) { this.hp = 0; this.dead = 1; this.s = 'dead'; this.tm = 900; this.set('down', 1); this.kx = (o?.kb || 1) * 1.3; this.trail = false; this.talk = null; if (this.mhp > 100) AU.fx('thud'); if (this.xp) { const n = killXp(this); addFx('num', this.x, this.z, (this.mon ? Math.min(50, this.ht || 24) : 40) + 12, { s: '경험치 +' + n, c: 'y', life: 1200 }); gainXp(n, 'kill'); } questKill(this.qk || FOE[this.k]?.qk || this.k); huntKill(FOE[this.k]?.qk || this.k); gearDrop(this); this.onDie?.(this); }
   tick(dt) {
     this.at += dt; this.flash -= dt; this.tm -= dt; const k = dt / 16.7, P = G.player; this.fix = null; if (this.goto) { this.stepTo(dt); return; }
     if (Math.abs(this.kx) > .05) { this.push(this.kx * k, 0); this.kx *= Math.pow(.86, k); } if (this.y > 0 || this.vy > 0) { this.y += this.vy * k; this.vy -= .26 * k; if (this.y <= 0) { this.y = 0; this.vy = 0; } }
@@ -225,35 +288,51 @@ class Foe extends Actor {
     switch (this.s) {
       case 'idle': {
         this.face = sgn(dx); const busy = G.actors.filter(e => e !== this && (e.s === 'wind' || e.s === 'act') && !e.dead && !e.blocked).length, can = this.cdT <= 0 && busy < (G.maxAtk || 2);
-        if (can && ad < this.reach && Math.abs(dz) < 9 && (!this.charge || ad > 26)) return this.begin();
-        let gx, gz; if (can) { const want = this.far ? 92 : this.charge ? 74 : this.leap > 2 ? 44 : this.reach * .72; gx = tgt.x - this.face * want; const b = G.bounds || [0, G.scene.w]; if (gx < b[0] + 14 || gx > b[1] - 14) gx = tgt.x + this.face * want; gz = tgt.z; if (this.leap > 2 && ad < 56 && Math.abs(dz) < 9) return this.begin(); } else { this.ang += .008 * k * (this.x % 2 > 1 ? 1 : -1); gx = tgt.x + Math.cos(this.ang) * (62 + (this.hr * 2)); gz = tgt.z + Math.sin(this.ang) * 34; }
+        if (this.shoot) { if (can && ad < 200 && ad > 44 && Math.abs(dz) < 8) return this.begin(); } else if (can && ad < this.reach && Math.abs(dz) < 9 && (!this.charge || ad > 26)) return this.begin();
+        let gx, gz; if (can) { const want = this.shoot ? 128 : this.far ? 92 : this.charge ? 74 : this.leap > 2 ? 44 : this.reach * .72; gx = tgt.x - this.face * want; const b = G.bounds || [0, G.scene.w]; if (gx < b[0] + 14 || gx > b[1] - 14) gx = tgt.x + this.face * want; gz = tgt.z; if (this.leap > 2 && ad < 56 && Math.abs(dz) < 9) return this.begin(); } else { this.ang += .008 * k * (this.x % 2 > 1 ? 1 : -1); gx = tgt.x + Math.cos(this.ang) * (62 + (this.hr * 2)); gz = tgt.z + Math.sin(this.ang) * 34; }
         gz = clamp(gz, ZMIN, ZMAX); let ex = gx - this.x, ez = gz - this.z; for (const e of G.actors) if (e !== this && e.mhp && !e.dead && Math.abs(e.x - this.x) < 13 && Math.abs(e.z - this.z) < 8) { ex += (this.x - e.x) * 2 + (this.x > e.x ? 6 : -6); ez += (this.z - e.z) * 2 + (this.z > e.z ? 3 : -3); }
         const d = Math.hypot(ex, ez); if (d > 5) { const v = this.spd * (can ? 1 : .6) * k; this.push(ex / d * v, ez / d * v * .75); this.set(this.mon ? 'walk' : can ? 'run' : 'walk'); this.rate = can ? 1.2 : .8; } else this.set('idle'); if (this.snd && Math.random() < .0011 * k) AU.fx(this.snd); break;
       }
       case 'wind': this.windPose(); if (this.tm <= 0) this.strikeNow(tgt); break;
       case 'act': this.actPose(dt, k, tgt); break;
-      case 'rec': if (!this.mon) this.fix = CD.anims[this.anim][1] - 1; else if (this.anim === 'atk') this.fix = 3; if (this.tm <= 0) { this.s = 'idle'; this.trail = false; this.cdT = this.cd * rnd(.7, 1.3); this.set('idle'); } break;
+      case 'rec': if (!this.mon) this.fix = this.frames()[1] - 1; else if (this.anim === 'atk') this.fix = 3; if (this.tm <= 0) { this.s = 'idle'; this.trail = false; this.cdT = this.cd * rnd(.7, 1.3); this.set('idle'); } break;
       case 'cast': this.fix = this.mon ? 1 : null; if (this.tm <= 0) { this.s = 'idle'; this.set('idle'); this.cdT = 400; } break;
       case 'grd': if (this.tm <= 0) { this.s = 'idle'; this.cdT = Math.min(this.cdT, 200); } break;
       case 'hurt': case 'stag': if (this.tm <= 0) { this.s = 'idle'; this.set('idle'); } break;
     }
   }
   begin() { this.s = 'wind'; this.tm = this.wind; const m = this.combo ? this.combo[this.ci = 0] : this.mv || 'atk'; this.set(this.mon ? 'atk' : m, 1); if (this.snd) AU.fx(this.snd); if (this.hv) addFx('icon', this.x, this.z, this.mon ? MONDATA[this.spr].h : 42, { n: 'bang', life: 480 }); this.warned = 0; }
-  windPose() { this.fix = 0; if (this.tm < 90 && !this.warned) { this.warned = 1; this.flash = 60; this.flashC = '#f8dc74'; } }
-  strikeNow(t) { this.s = 'act'; this.tm = this.act; this.did = 0; this.face = this.charge ? this.face : sgn(t.x - this.x); if (this.leap) { this.kx = this.face * this.leap; if (this.leap > 2) { this.vy = 1.8; this.y = .1; } } else if (!this.charge) this.kx = this.face * 1.5; if (!this.mon) AU.swing(this.wpn === 'club' ? 'wood' : 'blade'); else AU.noise(.12, { f: 500, to: 1200, v: .15 }); }
+  windPose() { this.fix = this.shoot ? this.tm < this.wind * .6 ? 2 : 1 : 0; if (this.tm < 90 && !this.warned) { this.warned = 1; this.flash = 60; this.flashC = '#f8dc74'; } }
+  strikeNow(t) { this.s = 'act'; this.tm = this.act; this.did = 0; if (this.shoot) { this.did = 1; AU.swing('blade'); arrow(this, { v: 4.6, far: 240, foe: this.atk }); return; } this.face = this.charge ? this.face : sgn(t.x - this.x); if (this.leap) { this.kx = this.face * this.leap; if (this.leap > 2) { this.vy = 1.8; this.y = .1; } } else if (!this.charge) this.kx = this.face * 1.5; if (!this.mon) AU.swing(this.wpn === 'club' ? 'wood' : 'blade'); else AU.noise(.12, { f: 500, to: 1200, v: .15 }); }
   actPose(dt, k, t) {
-    const el = 1 - this.tm / this.act; if (this.mon) this.fix = this.charge ? 1 + (G.t / 80 | 0) % 2 : 1 + Math.min(1, el * 2 | 0); else { const a = MOVES[this.anim]?.act || [1, 2]; this.fix = a[0] + (el > .5 ? 1 : 0); this.trail = true; }
+    const el = 1 - this.tm / this.act; if (this.mon) this.fix = this.charge ? 1 + (G.t / 80 | 0) % 2 : 1 + Math.min(1, el * 2 | 0); else { const a = this.shoot ? [3, 3] : MOVES[this.anim]?.act || [1, 2]; this.fix = a[0] + (el > .5 ? 1 : 0); this.trail = true; }
     if (this.charge) { this.push(this.face * this.charge * k, 0); if (Math.random() < .3) this.dust(-this.face * 12); if (this.x < (G.bounds?.[0] || 0) + 14 || this.x > (G.bounds?.[1] || G.scene.w) - 14) this.tm = 0; }
     const hitR = this.charge ? 20 : this.leap ? this.hr + 12 : this.reach + 5; const dx = (t.x - this.x) * this.face; if (!this.did && dx > -10 && dx < hitR && Math.abs(t.z - this.z) < (this.hv ? 13 : 11)) { this.did = 1; const r = t.hurtFrom ? t.hurtFrom(this, this.atk, { hv: this.hv, light: this.light }) : 0; if (r === 'parry') return; this.onLand?.(r); }
     if (this.tm <= 0) { if (this.combo && ++this.ci < this.combo.length) { this.s = 'wind'; this.tm = 170; this.set(this.combo[this.ci], 1); this.trail = false; this.warned = 1; return; } this.s = 'rec'; this.tm = this.rec; if (this.hv && this.mon && !this.charge) { shake(1, 110); AU.fx('thud'); if (this.slam) zone(this.x + this.face * 62, this.z, 26, 10, 420, this.atk * .7, { hot: '#b88c5c', snd: 'thud' }); } }
   }
 }
+// 화살: 쏜 방향으로 곧게 날아가 처음 닿은 상대에게 맞는다. 모아 쏜 화살은 꿰뚫는다
+function arrow(p, o) {
+  const x0 = p.x + p.face * 14, z = p.z, fc = p.face, h = (p.y || 0) + (p.kid || p.spr === 'goblin' ? 12 : 19), hits = new Set(); G.fx.push({ x: x0, z, y: h, t: 0, life: 4000, draw(g, cx) {
+    if (this.off) return; const d = this.t / 16.7 * o.v; this.x = x0 + fc * d; const X = Math.round(this.x) - cx, Y = Math.round(z - h); g.fillStyle = o.hv ? '#b4e4f4' : '#ecd4a4'; g.fillRect(X - (fc > 0 ? 9 : 0), Y, 10, 1); g.fillStyle = '#f8f4ec'; g.fillRect(X + (fc > 0 ? 0 : -1), Y - 1, 2, 3); g.fillStyle = o.foe ? '#a43438' : '#dcdce4'; g.fillRect(X - fc * 9 - (fc < 0 ? 0 : 1), Y - 1, 2, 3); if (o.hv) { g.fillStyle = '#4c8cc4'; g.fillRect(X - (fc > 0 ? 24 : -10), Y, 14, 1); }
+    const b = G.bounds || [0, G.scene.w]; if (d > o.far || this.x < b[0] || this.x > b[1]) { this.off = 1; this.life = 0; return; } if (!G.controls) return;
+    if (o.foe) { const q = G.player; if (q && Math.abs(q.x - this.x) < 9 && Math.abs(q.z - z) < 9 && q.y < 22) { const r = q.hurtFrom({ x: q.x - fc * 10, stagger() { }, hurtBy() { } }, o.foe, {}); if (r === 'miss') return; this.off = 1; this.life = 0; } return; }
+    for (const e of [...G.actors, ...(G.targets || [])]) { if (e === p || !e.hurtBy || e.dead || hits.has(e) || e instanceof Hero) continue; if (Math.abs(e.x - this.x) < e.hr + 5 && Math.abs(e.z - z) < 11 + (e.zr || 0) && (e.y || 0) < 30) { hits.add(e); o.hit(e); if (!o.pierce) { this.off = 1; this.life = 0; return; } } }
+  } });
+}
 // 함께 싸우는 동료
+// 마력탄 한 발
+function bolt(p, e, i, D) {
+  const x0 = p.x - p.face * 4, z0 = p.z, f = { x: x0, z: z0, t: 0, life: 420 + i * 70, dn: 0, draw(g, cx) {
+    const k = clamp((this.t - i * 70) / 350, 0, 1); if (this.t < i * 70) return; const tx = e && !e.gone ? e.x : x0 + p.face * 130, tz = e && !e.gone ? e.z : z0; this.x = x0 + (tx - x0) * k; this.z = z0 + (tz - z0) * k; const X = Math.round(this.x - cx), Y = Math.round(this.z - 22 - Math.sin(k * Math.PI) * (14 + i * 6)); g.fillStyle = '#a43450'; g.fillRect(X - 4, Y - 3, 8, 6); g.fillRect(X - 3, Y - 4, 6, 8); g.fillStyle = '#f8b45c'; g.fillRect(X - 3, Y - 2, 6, 4); g.fillStyle = '#f8f4ec'; g.fillRect(X - 1, Y - 1, 3, 2);
+    if (k >= 1 && !this.dn) { this.dn = 1; addFx('spark', this.x, this.z, 18, { row: 0 }); AU.fx('flash'); if (e && !e.dead && e.hurtBy && G.controls) { const d = Math.round(D.atk * .75 * rnd(.92, 1.08)); if (e.hurtBy(p, d, { kb: p.face * .4, hv: 1 }) !== 'block') { addFx('num', e.x, e.z, Math.min(60, e.ht || 24) + 6, { s: d, c: 'w' }); if (!e.dead && !(e.poise > 9000)) { const w = e.poise > 180 ? 900 : 1500; if (e.s !== 'stag') addFx('num', e.x, e.z, Math.min(60, e.ht || 24) + 18, { s: '앞이 안 보인다', c: 'd' }); e.s = 'stag'; e.tm = w; e.trail = false; } } } }
+  } }; return f;
+}
 class Ally extends Actor {
   constructor(spr, x, z, o = {}) { super(spr, x, z, { armed: true, wpn: 'zen', slashC: 'steel', wlen: 20, dmg: 16, ...o }); this.s = 'idle'; this.cdT = 600; }
   tick(dt) {
     if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.idle && (!e.wild || e.hot)), e = es.sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
-    if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < 44 && Math.abs(e.z - this.z) < 16) { e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
+    if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < 44 && Math.abs(e.z - this.z) < 16) { if (/^lisette/.test(this.spr) && (this.sk = (this.sk || 0) + 1) % 4 === 0) { const f = this.face; this.x = clamp(e.x + f * 26, 12, (G.bounds?.[1] ?? G.scene.w) - 12); for (let i = 0; i < 5; i++) addFx('spark', e.x - f * (26 - i * 12), e.z, 16, { row: 2 }); e.hurtBy(this, this.dmg * 2, { kb: f, hv: 1 }); this.face = -f; } e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
     const go = (x, z, v) => { const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz); if (d < 4) { this.set('idle'); return true; } this.x += dx / d * v * k; this.z = clamp(this.z + dz / d * v * k, ZMIN, ZMAX); if (Math.abs(dx) > 2) this.face = sgn(dx); this.set(v > 1.4 ? 'run' : 'walk'); };
     if (e) { const sd = this.x < e.x ? -1 : 1; if (go(e.x + sd * 24, e.z, 1.9) || (Math.abs(e.x - this.x) < 30 && Math.abs(e.z - this.z) < 8)) { this.face = sgn(e.x - this.x); if (this.cdT <= 0) { this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); } } } else if (Math.abs(P.x - this.x) > 34) go(P.x - P.face * 26, clamp(P.z - 8, ZMIN, ZMAX), 1.6); else { this.set('idle'); this.face = P.face; }
   }
