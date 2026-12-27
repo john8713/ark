@@ -30,13 +30,13 @@ const MICON = k => k === 'mcore' ? 'core' : k === 'part' ? 'gear' : k;
 // 지니고 있기만 해도 힘이 되는 부적
 const CHARM = { boots: ['가죽 각반', '스태미나 +12', 'hide', { sp: 12 }, 45], pouch: ['약초 주머니', '초당 생명력 회복 +0.6', 'herb', { hpr: .6 }, 60], coin: ['행운의 은화', '치명타 확률 +2%', 'coin', { crit: 2 }, 80], claw: ['곰 발톱', '물리 공격력 +4%', 'paw', { atkm: .04 }], scale: ['두꺼운 비늘', '물리 방어력 +3', 'shell', { def: 3 }], plume: ['날짐승의 꽁지깃', '이동속도 +4%', 'feather', { mspd: .04 }], sting: ['전갈의 독침', '치명타 피해 +15%', 'fang', { cdmg: 15 }], frostc: ['얼어붙은 송곳니', '최대 마나 +14', 'stone', { mp: 14 }], horn: ['오우거의 뿔', '최대 생명력 +50', 'fang', { hp: 50 }], cog: ['멈춘 태엽', '스태미나 +16', 'gear', { sp: 16 }], silk: ['거미줄 매듭', '공격속도 +3%', 'charm', { aspd: .03 }], moss: ['이끼 낀 조약돌', '마법 저항력 +4', 'ore', { res: 4 }], leaf: ['에르넬의 잎사귀', '초당 마나 회복 +0.8', 'herb', { mpr: .8 }], antler: ['은빛 뿔 조각', '이동속도 +3%', 'fang', { mspd: .03 }], ember: ['붉은 수정 조각', '물리 공격력 +5%', 'stone', { atkm: .05 }], wing: ['깨진 돌날개', '물리 방어력 +5', 'ore', { def: 5 }], tooth: ['땅벌레의 이빨', '치명타 확률 +3%', 'fang', { crit: 3 }], bark: ['고목의 껍질', '최대 생명력 +60', 'log', { hp: 60 }] };
 function charmUp(d) { const C = H.charm; if (!C) return d; for (const k in C) { const e = CHARM[k]?.[3]; for (const s in e) if (s === 'atkm') d.atk *= 1 + e[s]; else d[s] += e[s]; } return d; }
-const addMat = (k, n = 1) => { (H.mat ||= {})[k] = (H.mat[k] || 0) + n; toast(`${MAT[k][0]} +${n}`, 'n'); }, silver = n => { H.gold += n; toast(`은화 +${n}`, 'y'); };
+const addMat = (k, n = 1) => { (H.mat ||= {})[k] = (H.mat[k] || 0) + n; if (H.spin) spMat(); toast(`${MAT[k][0]} +${n}`, 'n'); }, silver = n => { H.gold += n; toast(`은화 +${n}`, 'y'); };
 const addCharm = k => { (H.charm ||= {}); if (H.charm[k]) { silver(30 + (REC[H.ch] || 1) * 2); return; } H.charm[k] = 1; toast(CHARM[k][0], 'y'); toast(CHARM[k][1], 'n'); };
 const ro = s => { const c = s.charCodeAt(s.length - 1) - 0xac00, b = c >= 0 ? c % 28 : 0; return s + (b && b !== 8 ? '으로' : '로'); };
 const iga = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return s + (c >= 0 && c % 28 ? '이' : '가'); };
 const hashS = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 2147483647; return h || 1; }, rng = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 // 장이 나아갈수록 마물도 강해진다
-const era = () => { const f = ((REC[H.ch] || 1) - 6) / 16; return { hp: Math.max(.45, 1.1 + f * 3.6), atk: Math.max(.5, 1.12 + f * 2), xp: Math.max(.35, .6 + f * 1.5) }; };
+const era = () => { const f = ((REC[H.ch] || 1) - 6) / 16; if (H.spin) return { hp: Math.max(.45, .95 + f * 2.8), atk: Math.max(.5, 1.1 + f * 1.95), xp: Math.max(.35, .6 + f * 1.5) }; return { hp: Math.max(.45, 1.1 + f * 3.6), atk: Math.max(.5, 1.12 + f * 2), xp: Math.max(.35, .6 + f * 1.5) }; };
 // ── 지역: 마물과 수, 두목, 채집물, 보물상자
 const FIELD = {
   road: { n: '왕도 남쪽 큰길', s: 'road', mu: 'field', mons: [['hog', 3], ['goblin', 4], ['gobow', 1], ['bandit', 2], ['archer', 1], ['cutter', 1]], beast: ['bandit2', '큰길의 산적 두목', 1240, { hp: 1100, atk: 20, xp: 90, poise: 120 }, 'coin'], get: ['herb', 'herb', 'mush'], chest: [560, 1430], camp: 330, shop: 210 },
@@ -107,7 +107,7 @@ async function shop() {
 // ── 사냥 의뢰: 몇 번이고 새로 받을 수 있다
 const huntReady = () => H.hunt && H.hunt.n >= H.hunt.c;
 function huntPay() { const h = H.hunt; H.hunt = null; H.hn = (H.hn || 0) + 1; toast('사냥 의뢰 완료', 'g'); AU.ui('got'); silver(h.g); gainXp(h.x, 'quest'); saveGame(); }
-function huntKill(k) { const h = H.hunt; if (!h || h.k !== k || h.n >= h.c) return; h.n++; toast(`${KN[k]} 사냥 ${h.n}/${h.c}`, 'n'); if (h.n >= h.c) { toast('의뢰판으로 돌아가면 된다', 'y'); AU.ui('up'); } }
+function huntKill(k) { if (H.spin) return spKill(k); const h = H.hunt; if (!h || h.k !== k || h.n >= h.c) return; h.n++; toast(`${KN[k]} 사냥 ${h.n}/${h.c}`, 'n'); if (h.n >= h.c) { toast('의뢰판으로 돌아가면 된다', 'y'); AU.ui('up'); } }
 async function huntBoard(a) {
   if (huntReady()) { huntPay(); if (a) a.mark = null; return; } if (H.hunt) { const c = await chooseOne(`맡은 사냥: ${KN[H.hunt.k]} ${H.hunt.n}/${H.hunt.c}\n장소: ${H.hunt.f}`, ['계속 맡는다', '의뢰를 물린다']); if (c === 1) H.hunt = null; return; }
   const o = G.roam, R = rng(hashS('h' + H.ch + (H.hn || 0))), all = []; for (const id in o.maps) for (const [k, n] of o.maps[id].wild?.mons || []) if (n > 1 && KN[k]) all.push([k, o.maps[id].name]); const L = []; while (L.length < 3 && all.length) { const [k, f] = all.splice(R() * all.length | 0, 1)[0]; if (L.some(q => q.k === k)) continue; const E = era(), n = FOE[k].hp > 400 ? 2 : FOE[k].hp > 200 ? 4 : 6; L.push({ k, f, c: n, n: 0, g: Math.round((8 + FOE[k].xp * n * .22) * E.xp), x: Math.round(FOE[k].xp * n * .8 * E.xp) }); }
@@ -131,7 +131,7 @@ function wildFill() { const w = G.wild; if (!w) return; for (const s of w.S) if 
 function wildDie(f) {
   const s = f.slot, w = G.wild; s.t = G.t; if (f.k === 'bandit' || f.k === 'bandit2') silver(3 + (Math.random() * 4 | 0) + ((REC[H.ch] || 1) / 4 | 0)); else if (f.drop && Math.random() < (f.hp0 || f.mhp > 900 ? 1 : .5)) addMat(f.drop);
   if (w?.W.core) { const v = w.W.core(f); if (v) { const c = G.count = ['개체값', String(v)]; AU.fx('beep'); setTimeout(() => { if (G.count === c) G.count = null; }, 1700); if (v > (H.core | 0)) H.core = v; } }
-  if (s.boss) { G.boss = null; (H.got ||= {})[w.bk] = 1; shake(2, 260); AU.play(w.m.music); addMat('mcore', 2); silver(20 + (REC[H.ch] || 1) * 2); addCharm(w.W.beast[4]); saveGame(); }
+  if (s.boss) { spBeast(w); G.boss = null; (H.got ||= {})[w.bk] = 1; shake(2, 260); AU.play(w.m.music); addMat('mcore', 2); silver(20 + (REC[H.ch] || 1) * 2); addCharm(w.W.beast[4]); saveGame(); }
 }
 const rouse = f => { if (f.hot || f.dead) return; f.hot = 1; f.po = 0; f.cdT = rnd(260, 720); addFx('icon', f.x, f.z, (f.mon ? Math.min(MONDATA[f.spr].h, 60) : 34) + 6, { n: 'bang', life: 520 }); if (f.snd) AU.fx(f.snd); if (f.boss) { G.boss = f; f.lag = 1; G.bossName = f.bn; AU.play('boss'); } for (const e of G.actors) if (e.wild && !e.hot && !e.boss && !f.boss && e.k === f.k && Math.abs(e.x - f.x) < 64) rouse(e); };
 // 아직 싸움이 시작되지 않은 마물은 제 자리 근처를 어슬렁거린다

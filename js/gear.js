@@ -1,9 +1,9 @@
 'use strict';
 // ───────── 장비: 무기 여섯 종류와 방어구 다섯 종류 ─────────
 // k 종류, t 등급, at 공격력, 그 밖은 능력치. drop: 상점에 없고 마물이 아주 드물게 떨어뜨린다
-const GK = { great: '양손검', sword: '한손검', dagger: '단검', shield: '방패', bow: '활', gaunt: '건틀렛', helm: '투구', armor: '갑옷', glove: '장갑', boots: '신발', cloak: '망토' };
-const GKW = ['great', 'sword', 'dagger', 'shield', 'bow', 'gaunt'], GKA = ['helm', 'armor', 'glove', 'boots', 'cloak'], GPRE = { great: 'gt', sword: 'sd', dagger: 'dg', shield: 'sh', bow: 'bw', gaunt: 'gl', helm: 'hl', armor: 'ar', glove: 'gv', boots: 'bo', cloak: 'ck' };
-const GINFO = { great: '느리지만 한 방이 무겁다', sword: '빠르고 고른 연속 베기', dagger: '아주 빠르다. 등을 찌르면 급소', shield: '방어가 단단하고 적을 밀쳐 낸다', bow: '멀리서 쏜다. 모으면 꿰뚫는다', gaunt: '숨 돌릴 틈 없이 두들긴다', helm: '생명력', armor: '물리 방어력', glove: '치명타와 공격 속도', boots: '이동 속도와 스태미나', cloak: '마법 저항력과 회복' };
+const GK = { great: '양손검', sword: '한손검', dagger: '단검', shield: '방패', bow: '활', gaunt: '건틀렛', staff: '지팡이', helm: '투구', armor: '갑옷', glove: '장갑', boots: '신발', cloak: '망토' };
+const GKW = ['great', 'sword', 'dagger', 'shield', 'bow', 'gaunt', 'staff'], GKA = ['helm', 'armor', 'glove', 'boots', 'cloak'], GPRE = { great: 'gt', sword: 'sd', dagger: 'dg', shield: 'sh', bow: 'bw', gaunt: 'gl', staff: 'st', helm: 'hl', armor: 'ar', glove: 'gv', boots: 'bo', cloak: 'ck' };
+const GINFO = { great: '느리지만 한 방이 무겁다', sword: '빠르고 고른 연속 베기', dagger: '아주 빠르다. 등을 찌르면 급소', shield: '방어가 단단하고 적을 밀쳐 낸다', bow: '멀리서 쏜다. 모으면 꿰뚫는다', gaunt: '숨 돌릴 틈 없이 두들긴다', staff: '마력을 쏜다. 마법이 강해진다', helm: '생명력', armor: '물리 방어력', glove: '치명타와 공격 속도', boots: '이동 속도와 스태미나', cloak: '마법 저항력과 회복' };
 const GEAR = {};
 {
   const add = (k, rows) => rows.forEach(([n, price, s, drop], i) => { const t = s.t || i + 1; GEAR[(drop ? 'x' : '') + GPRE[k] + (drop ? '' : t)] = { k, n, price: Math.round(price * [1, .9, .75, .65][t - 1] / 5) * 5, t, drop: drop || 0, ...s, ic: GPRE[k] + t }; });
@@ -13,6 +13,7 @@ const GEAR = {};
   add('shield', [['나무 방패', 40, { at: 8, def: 3 }], ['철제 방패', 150, { at: 18, def: 6 }], ['청강 방패', 300, { at: 22, def: 9 }], ['수호기사의 방패', 540, { at: 27, def: 13 }], ['골렘의 껍질', 360, { t: 3, at: 23, def: 12 }, 1]]);
   add('bow', [['사냥활', 50, { at: 9 }], ['뿔활', 160, { at: 19 }], ['엘프의 장궁', 320, { at: 24 }], ['별빛 활', 560, { at: 30 }], ['고목의 활', 390, { t: 3, at: 26, crit: 4 }, 1]]);
   add('gaunt', [['가죽 권갑', 40, { at: 8 }], ['강철 건틀렛', 150, { at: 17 }], ['청강 건틀렛', 300, { at: 23 }], ['거인의 건틀렛', 540, { at: 29 }], ['곰 발톱 권갑', 350, { t: 2, at: 20, cdmg: 12 }, 1]]);
+  add('staff', [['견습 마법사의 지팡이', 45, { at: 9 }], ['푸른 수정 지팡이', 155, { at: 19, mp: 10 }], ['달빛 지팡이', 320, { at: 25, mp: 18 }], ['대마도사의 지팡이', 570, { at: 32, mp: 28 }]]);
   add('helm', [['가죽 모자', 25, { hp: 12, def: 1 }], ['철제 투구', 90, { hp: 26, def: 2 }], ['청강 투구', 190, { hp: 44, def: 3 }], ['기사의 투구', 340, { hp: 66, def: 5 }], ['뿔 달린 투구', 240, { t: 3, hp: 52, def: 3, crit: 2 }, 1]]);
   add('armor', [['가죽 갑옷', 45, { def: 3 }], ['사슬 갑옷', 140, { def: 6, hp: 10 }], ['청강 갑옷', 290, { def: 10, hp: 20 }], ['기사의 갑옷', 520, { def: 14, hp: 34 }], ['비늘 갑옷', 360, { t: 3, def: 11, hp: 24, res: 4 }, 1]]);
   add('glove', [['가죽 장갑', 25, { crit: 2 }], ['철제 장갑', 90, { crit: 3, def: 1 }], ['청강 장갑', 190, { crit: 4, def: 2, aspd: .03 }], ['기사의 장갑', 340, { crit: 6, def: 3, aspd: .05 }], ['검투사의 장갑', 240, { t: 2, crit: 5, cdmg: 8 }, 1]]);
@@ -21,19 +22,23 @@ const GEAR = {};
 }
 const GSTAT = { at: ['무기 공격력', 0], hp: ['생명력', 0], mp: ['마나', 0], sp: ['스태미나', 0], def: ['물리 방어', 0], res: ['마법 저항', 0], crit: ['치명타', '%'], cdmg: ['치명타 피해', '%'], aspd: ['공격 속도', 1], mspd: ['이동 속도', 1], hpr: ['초당 회복', 0] };
 const gtxt = (s, v) => (v > 0 ? '+' : v < 0 ? '−' : '') + (GSTAT[s][1] === 1 ? Math.round(Math.abs(v) * 100) + '%' : (Number.isInteger(v) ? Math.abs(v) : Math.abs(v).toFixed(1)) + (GSTAT[s][1] || ''));
-for (const id in GEAR) { const g = GEAR[id]; if (GKW.includes(g.k)) WPN[id] = { n: g.n, atk: g.at, kind: g.k, icon: g.ic, sp: g.ic, slash: 'steel', cls: g.k === 'great' ? 'great' : g.k === 'shield' || g.k === 'gaunt' || g.k === 'bow' ? 'wood' : 'blade', len: { great: 20, sword: 16, dagger: 9, shield: 7, bow: 8, gaunt: 5 }[g.k] }; }
+for (const id in GEAR) { const g = GEAR[id]; if (GKW.includes(g.k)) WPN[id] = { n: g.n, atk: g.at, kind: g.k, icon: g.ic, sp: g.ic, slash: 'steel', cls: g.k === 'great' ? 'great' : g.k === 'shield' || g.k === 'gaunt' || g.k === 'bow' || g.k === 'staff' ? 'wood' : 'blade', len: { great: 20, sword: 16, dagger: 9, shield: 7, bow: 8, gaunt: 5, staff: 16 }[g.k] }; }
 // 적이 드는 무기 모양도 같은 표를 쓴다
 const G_ = () => (H.gear ||= { own: {}, on: {} });
-const gearTier = () => H.ch < 13 ? 1 : H.ch < 20 ? 2 : H.ch < 28 ? 3 : 4;
-const oneArm = b => /^ark(13o|13v|14)$/.test(b), arkBody = b => /^ark(13o|13v|14|15|16|18|20|w)$/.test(b);
+const gearTier = () => H.spin ? spTier() : H.ch < 13 ? 1 : H.ch < 20 ? 2 : H.ch < 28 ? 3 : 4;
+const oneArm = b => /^ark(13o|13v|14)$/.test(b), arkBody = b => /^ark(13o|13v|14|15|16|18|20|w)$|^teo/.test(b);
 const canWear = id => { const g = GEAR[id]; return !g || !GKW.includes(g.k) || !(oneArm(H.body) && /great|bow|gaunt/.test(g.k)); };
 // 지금 실제로 손에 드는 무기. 이야기에서 맨손이거나 다른 인물로 싸울 때는 그대로 둔다
 const effW = () => { const w = H.gear?.on.w; return H.wpn === 'none' || !w || !WPN[w] || !arkBody(H.body) || !canWear(w) || G.azLock ? H.wpn : w; };
+// 보조 손: 한손검과 단검은 다른 손에 검이나 단검, 방패를 하나 더 들 수 있다
+const DUALK = ['sword', 'dagger'], OFFK = ['sword', 'dagger', 'shield'], offOk = () => DUALK.includes(GEAR[effW()]?.k) && !oneArm(H.body) && !/^lisette/.test(H.body);
+const offW = () => { const o = H.gear?.on.o; return o && GEAR[o] && offOk() ? o : null; }, offKind = () => GEAR[offW()]?.k || null, isDual = () => DUALK.includes(offKind());
+const wornN = id => Object.values(G_().on).filter(q => q === id).length, ownMax = id => DUALK.includes(GEAR[id].k) ? 2 : 1, ownFull = id => (G_().own[id] | 0) >= ownMax(id);
 const kindOf = w => WPN[w]?.kind || (WPN[w]?.cls === 'great' ? 'great' : null);
 function gearUp(d) {
-  const E = H.gear?.on; if (!E || !/^ark/.test(H.body)) return d; const L = [...GKA.map(k => E[k]), effW() === E.w ? E.w : null];
+  const E = H.gear?.on; if (!E || !/^(ark|teo)/.test(H.body)) return d; const L = [...GKA.map(k => E[k]), effW() === E.w ? E.w : null, offW()];
   for (const id of L) { const g = GEAR[id]; if (!g) continue; for (const s in GSTAT) if (s !== 'at' && g[s]) d[s] += g[s]; }
-  const k = WPN[effW()]?.kind; if (k === 'dagger') { d.crit += 10; d.mspd += .04; } if (k === 'gaunt') d.aspd += .04; return d;
+  const k = WPN[effW()]?.kind; if (k === 'dagger') { d.crit += 10; d.mspd += .04; } if (k === 'gaunt') d.aspd += .04; if (isDual()) d.aspd += .05; return d;
 }
 // ── 아주르가 꼭 필요한 장면
 const azOn = () => effW() === 'azure';
@@ -49,58 +54,64 @@ async function azGate(f) {
 // ── 착용과 획득
 function equip(slot, id) {
   const E = G_().on; if (slot === 'w' && G.azLock) { AU.ui('no'); toast('지금은 아주르를 놓을 수 없다', 'r'); return false; } if (id && !canWear(id)) { AU.ui('no'); toast('한 팔로는 다룰 수 없다', 'r'); return false; }
+  if (id && slot === 'o' && !offOk()) { AU.ui('no'); return false; } if (id && (slot === 'w' || slot === 'o')) { const z = slot === 'w' ? 'o' : 'w'; if (E[z] === id && (G_().own[id] | 0) < 2) { if (z === 'w') { AU.ui('no'); toast('같은 무기를 양손에 들려면 두 자루가 있어야 한다', 'r'); return false; } delete E.o; } }
   if (id) E[slot] = id; else delete E[slot]; const p = G.player; if (p && !p.lis) { const D0 = p.D?.hp || derive().hp; if (H.wpn !== 'none' && p.wpn !== 'none') { p.wpn = effW(); if (p.st && p.st !== 'free' && p.st !== 'dead') p.go('free'); } const D = derive(); p.D = D; p.hp = clamp(p.hp + Math.max(0, D.hp - D0), 1, D.hp); p.mp = Math.min(p.mp, D.mp); p.sp = Math.min(p.sp, D.sp); }
   gearLoad(); saveGame(); return true;
 }
-function gearLoad() { const w = effW(); if (WPN[w]?.kind) { if (CD.xmeta[H.body]) img('char/x_' + H.body + '.png'); img(`char/w_${WPN[w].sp}.png`); img('fx/slashx_11.png'); img('fx/slashx_16.png'); } }
+function gearLoad() { const w = effW(); if (WPN[w]?.kind) { if (CD.xmeta[H.body]) img('char/x_' + H.body + '.png'); img(`char/w_${WPN[w].sp}.png`); img('fx/slashx_11.png'); img('fx/slashx_16.png'); } const o = offW(); if (o) img(`char/w_${GEAR[o].ic}.png`); }
 const slotOf = id => GKW.includes(GEAR[id].k) ? 'w' : GEAR[id].k;
 function gearDrop(f) {
   if (!f.xp || f.k === 'dummy' || H.ch < 5) return; const boss = f.boss || f.beast || (f.mhp || 0) > 1400, R = Math.random(); if (R > (boss ? .03 : .006)) return;
-  const t = gearTier(), L = Object.keys(GEAR).filter(k => !G_().own[k] && (GEAR[k].drop ? GEAR[k].t <= t + 1 && (boss || Math.random() < .35) : GEAR[k].t === t || GEAR[k].t === t - 1)); if (!L.length) { silver(40 + t * 20); return; }
+  const t = gearTier(), L = Object.keys(GEAR).filter(k => !G_().own[k] && GEAR[k].drop !== 2 && (H.spin || GEAR[k].k !== 'staff') && (GEAR[k].drop ? GEAR[k].t <= t + 1 && (boss || Math.random() < .35) : GEAR[k].t === t || GEAR[k].t === t - 1)); if (!L.length) { silver(40 + t * 20); return; }
   const id = pick(L), g = GEAR[id]; G_().own[id] = 1; AU.ui('level'); addFx('icon', f.x, f.z, 30, { n: g.ic, life: 1800 }); toast(`장비 발견! ${g.n}`, 'y'); toast(`${GK[g.k]} · 수첩의 장비창에서 착용한다`, 'n'); saveGame();
 }
 // ── 장비창과 상점
-const SLOTS = [['w', '무기'], ...GKA.map(k => [k, GK[k]])];
-const slotList = s => [null, ...Object.keys(GEAR).filter(k => G_().own[k] && slotOf(k) === s)];
+const SLOTS = [['w', '무기'], ['o', '보조 손'], ...GKA.map(k => [k, GK[k]])];
+const slotList = s => s === 'o' ? [null, ...(offOk() ? Object.keys(GEAR).filter(k => G_().own[k] && OFFK.includes(GEAR[k].k) && (effW() !== k || (G_().own[k] | 0) > 1)) : [])] : [null, ...Object.keys(GEAR).filter(k => G_().own[k] && slotOf(k) === s)];
 const baseName = s => s === 'w' ? (H.wpn === 'none' ? '맨손' : WPN[H.wpn].n) : '벗는다';
 const deltas = (slot, id) => { const E = G_().on, a = GEAR[E[slot]] || {}, b = GEAR[id] || {}, r = []; for (const s in GSTAT) { const x = s === 'at' && slot === 'w' ? (GEAR[E.w]?.at ?? WPN[H.wpn].atk) : a[s] || 0, y = s === 'at' && slot === 'w' ? (b.at ?? WPN[H.wpn].atk) : b[s] || 0, v = +(y - x).toFixed(2); if (v) r.push([s, v]); } return r; };
-function statLine(g, id, x, y) { const q = GEAR[id]; let X = x; for (const s in GSTAT) if (q[s]) { const t = `${GSTAT[s][0]} ${gtxt(s, q[s]).replace('+', s === 'at' ? '' : '+')}`; text(g, t, X, y, 'w', 9); X += t.length * 8 + 6; } }
+const GPG = 4, GSN = { at: '공격력', hp: '생명력', mp: '마나', sp: '스태미나', def: '방어력', res: '저항력', crit: '치명타', cdmg: '치명 피해', aspd: '공속', mspd: '이속', hpr: '회복' };
+const gkey = (k, s) => `${view.touch && !view.keys ? '' : keyName(k) + '  '}${s}`;
 function gearTick(m) { // 장비창
-  m.gs = clamp(m.gs || 0, 0, 5); const S = SLOTS[m.gs][0], L = slotList(S), pg = 6; let use = -1;
-  if (m.tap) { const [x, y] = m.tap; m.tap = null; if (x < 134) { const i = Math.floor((y - 40) / 28); if (i >= 0 && i < 6) { m.gs = i; m.gc = 0; m.i = 0; AU.ui('move'); } } else { const i = Math.floor(m.i / pg) * pg + Math.floor((y - 40) / 20); if (y < 160 && L[i] !== undefined) { if (m.gc && m.i === i) use = i; m.gc = 1; m.i = i; AU.ui('move'); if (use < 0) use = -1; } else if (y > 160 && m.gc) use = m.i; } if (use < 0) return true; }
-  if (!m.gc) { if (hit('up')) { m.gs = (m.gs + 5) % 6; AU.ui('move'); } if (hit('down')) { m.gs = (m.gs + 1) % 6; AU.ui('move'); } if (hit('atk') || hit('ok')) { m.gc = 1; m.i = Math.max(0, L.indexOf(G_().on[S] || null)); AU.ui('ok'); } return false; }
-  if (hit('up')) { m.i = (m.i + L.length - 1) % L.length; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % L.length; AU.ui('move'); } if (hit('left') || hit('dodge')) { m.gc = 0; AU.ui('no'); return true; } hit('right'); if (hit('atk') || hit('ok')) use = m.i;
+  m.gs = clamp(m.gs || 0, 0, 6); const S = SLOTS[m.gs][0], L = slotList(S); let use = m.act ? m.i : -1; m.act = 0; m.i = clamp(m.i, 0, L.length - 1);
+  if (use < 0 && !m.gc) { if (hit('up')) { m.gs = (m.gs + 6) % 7; AU.ui('move'); } if (hit('down')) { m.gs = (m.gs + 1) % 7; AU.ui('move'); } if (hit('atk') || hit('ok')) { m.gc = 1; m.i = Math.max(0, L.indexOf(G_().on[S] || null)); AU.ui('ok'); } return false; }
+  if (use < 0) { if (hit('up')) { m.i = (m.i + L.length - 1) % L.length; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % L.length; AU.ui('move'); } if (hit('left') || hit('dodge')) { m.gc = 0; AU.ui('no'); return true; } hit('right'); if (hit('atk') || hit('ok')) use = m.i; }
   if (use >= 0 && equip(S, L[use])) AU.ui('got'); return true;
 }
-function gearRow(g, id, slot, x, y, w, on, worn, right) { nine(g, on ? 'slot_on' : 'slot', x, y, w, 19); const q = GEAR[id]; if (q) icon(g, q.ic, x + 4, y + 1); else if (slot === 'w' && WPN[H.wpn]?.icon) icon(g, WPN[H.wpn].icon, x + 4, y + 1); text(g, q ? q.n : baseName(slot), x + 24, y + 4, worn ? 'y' : 'w', 9); if (right) text(g, right, x + w - 8, y + 4, worn ? 'y' : 'd', 9, 2); }
-function gearInfo(g, id, slot, y) {
-  const q = GEAR[id]; if (q) { text(g, `${GK[q.k]} · ${GINFO[q.k]}`, 142, y, 'd', 9); statLine(g, id, 142, y + 13); } else text(g, slot === 'w' ? (H.wpn === 'azure' ? '아크만 다룰 수 있는 검. 보레아스의 검식을 쓴다' : '이야기에서 받은 무기') : '아무것도 착용하지 않는다', 142, y, 'd', 9);
-  const D = deltas(slot, id); let X = 142; for (const [s, v] of D) { const t = GSTAT[s][0] + ' ' + gtxt(s, v); text(g, t, X, y + 26, v > 0 ? 'b' : 'r', 9); X += t.length * 8 + 6; if (X > 270) break; }
-  if (slot === 'w' && q && know('first')) text(g, '아크 전용 검식은 쓸 수 없다', 142, y + 39, 'r', 9); else if (q && !canWear(id)) text(g, '한 팔로는 다룰 수 없다', 142, y + 39, 'r', 9);
+// 물건 한 칸
+function gearRow(g, id, slot, x, y, w, on, col, right, f) { const p = hot(x, y - 1, w, 27, f); nine(g, on || p ? 'slot_on' : 'slot', x, y, w, 25); const q = GEAR[id], ic = q ? q.ic : slot === 'w' && WPN[H.wpn]?.icon; if (ic) icon(g, ic, x + 9, y + 4); const rw = right ? textW(right, 9) + 8 : 0; text(g, fit(q ? q.n : baseName(slot), w - 46 - rw, 9), x + 29, y + 6, col, 9); if (right) text(g, right, x + w - 13, y + 6, col, 9, 2); }
+// 고른 물건의 설명과, 지금 낀 것과 견준 능력치. 두 칸씩 나눠 적는다
+function gearInfo(g, id, slot, x, y, w) {
+  const q = GEAR[id], E = G_().on, cur = GEAR[E[slot]] || {}, base = WPN[H.wpn]?.atk || 0, val = (o, s) => s === 'at' && slot === 'w' ? o.at ?? base : o[s] || 0;
+  const bad = slot === 'w' && G.azLock && id !== (E.w || null) ? '지금은 아주르를 놓을 수 없다' : q && !canWear(id) ? '한 팔로는 다룰 수 없다' : slot === 'w' && q && know('first') ? '아크 전용 검식은 쓸 수 없다' : '';
+  text(g, fit(bad || (q ? slot === 'o' ? q.k === 'shield' ? '막을 때 힘이 덜 들고 단단해진다' : '벨 때마다 한 번 더 벤다' : GKW.includes(q.k) ? GINFO[q.k] : q.n : slot === 'w' ? H.wpn === 'azure' ? '보레아스 검식을 쓰는 검' : '이야기에서 받은 무기' : slot === 'o' ? offOk() ? '한 손으로만 싸운다' : '한손검이나 단검을 들면 쓸 수 있다' : '아무것도 착용하지 않는다'), w, 9), x, y, bad ? 'r' : 'd', 9);
+  const L = []; for (const s in GSTAT) { const a = val(cur, s), b = val(q || {}, s); if (a || b) L.push([s, b, +(b - a).toFixed(2)]); }
+  L.slice(0, 6).forEach(([s, b, d], i) => { const X = x + (i % 2) * (w / 2), Y = y + 13 + (i >> 1) * 12, f = v => GSTAT[s][1] === 1 ? Math.round(v * 100) + '%' : (Number.isInteger(v) ? v : v.toFixed(1)) + (GSTAT[s][1] || ''); text(g, GSN[s], X, Y, 'd', 9); let X2 = X + textW(GSN[s], 9) + 4; text(g, f(b), X2, Y, 'w', 9); X2 += textW(f(b), 9) + 4; if (d) { g.fillStyle = COL[d > 0 ? 'b' : 'r']; for (let r = 0; r < 4; r++) g.fillRect(X2 + (d > 0 ? 3 - r : r), Y + 4 + r, d > 0 ? r * 2 + 1 : 7 - r * 2, 1); if (L.length === 1) text(g, f(Math.abs(d)), X2 + 10, Y, d > 0 ? 'b' : 'r', 9); } });
 }
 function drawGear(g, m) {
-  const E = G_().on; m.gs = clamp(m.gs || 0, 0, 5); SLOTS.forEach(([s, n], i) => { const y = 40 + i * 28; nine(g, i === m.gs ? 'slot_on' : 'slot', 12, y, 122, 26); const q = GEAR[E[s]]; if (q) icon(g, q.ic, 17, y + 5); else if (s === 'w' && WPN[H.wpn]?.icon) icon(g, WPN[H.wpn].icon, 17, y + 5); text(g, n, 37, y + 1, i === m.gs ? 'y' : 'd', 9); text(g, q ? q.n : s === 'w' ? baseName('w') : '없음', 37, y + 14, q || s === 'w' ? 'w' : 'd', 9); });
-  const S = SLOTS[m.gs][0], L = slotList(S), pg = 6, p0 = m.gc ? Math.floor(m.i / pg) * pg : 0; L.slice(p0, p0 + pg).forEach((id, i) => gearRow(g, id, S, 138, 40 + i * 20, 168, m.gc && m.i === p0 + i, (E[S] || null) === id, (E[S] || null) === id ? '착용 중' : '')); if (L.length > pg) text(g, `${p0 / pg + 1}/${Math.ceil(L.length / pg)}`, 300, 212, 'y', 9, 2);
-  gearInfo(g, m.gc ? L[m.i] : E[S] || null, S, 166); text(g, m.gc ? `${keyName('atk').replace(' 버튼', '')}: 착용한다` : `${keyName('atk').replace(' 버튼', '')}: 고른다`, 20, 212, 'd', 9);
+  const E = G_().on; m.gs = clamp(m.gs || 0, 0, 6); SLOTS.forEach(([s, n], i) => { const y = 35 + i * 28, p = hot(10, y, 124, 28, () => { if (m.gs !== i || m.gc) { m.gs = i; m.gc = 0; m.i = 0; AU.ui('move'); } }); nine(g, i === m.gs || p ? 'slot_on' : 'slot', 12, y, 120, 28); const q = GEAR[E[s]], ic = q ? q.ic : s === 'w' && WPN[H.wpn]?.icon; if (ic) icon(g, ic, 21, y + 6); text(g, fit(q ? q.n : s === 'w' ? baseName('w') : n + ' 없음', 84, 9), 41, y + 7, i === m.gs ? 'y' : q || s === 'w' ? 'w' : 'd', 9); });
+  const S = SLOTS[m.gs][0], L = slotList(S), now = E[S] || null, at = clamp(m.gc ? m.i : L.indexOf(now), 0, L.length - 1), p0 = Math.floor(at / GPG) * GPG; L.slice(p0, p0 + GPG).forEach((id, i) => gearRow(g, id, S, 138, 38 + i * 27, 168, m.gc && at === p0 + i, now === id ? 'y' : 'w', now === id ? '착용 중' : '', () => { m.gc = 1; m.i = p0 + i; AU.ui('move'); }));
+  gearInfo(g, L[at], S, 142, 148, 160); pager(g, m, p0 / GPG, Math.ceil(L.length / GPG), 138, 202); const same = L[at] === now, no = !canWear(L[at]) || S === 'w' && G.azLock; btn(g, same ? '착용 중' : gkey('atk', m.gc ? L[at] ? '착용한다' : S === 'w' ? '바꿔 든다' : '벗는다' : '고른다'), 236, 202, 70, 26, () => { if (m.gc) m.act = 1; }, { dis: same || no });
 }
 // 상점: 왼쪽에 종류, 오른쪽에 물건
-const SHOP = { on: 0 }; const SHK = [...GKW, ...GKA, 'sell'];
-const shopList = k => k === 'sell' ? Object.keys(GEAR).filter(i => G_().own[i] && !Object.values(G_().on).includes(i)) : Object.keys(GEAR).filter(i => GEAR[i].k === k && !GEAR[i].drop && GEAR[i].t <= gearTier());
-async function gearShop() { MENU.on = 1; Object.assign(MENU, { shop: 1, sk: 0, gc: 0, i: 0, ask: 0, tap: null }); AU.ui('open'); flush(); for (const im of ['ui/icons.png']) img(im); await until(() => !MENU.on); MENU.shop = 0; }
+const shk = () => [...GKW.filter(k => H.spin || k !== 'staff'), ...GKA, 'sell'];
+const shopList = k => k === 'sell' ? Object.keys(GEAR).filter(i => (G_().own[i] | 0) > wornN(i)) : Object.keys(GEAR).filter(i => GEAR[i].k === k && !GEAR[i].drop && GEAR[i].t <= gearTier());
+async function gearShop() { MENU.on = 1; Object.assign(MENU, { shop: 1, sk: 0, gc: 0, i: 0, ask: 0, act: 0, pickd: -1 }); AU.ui('open'); flush(); img('ui/icons.png'); await until(() => !MENU.on); MENU.shop = 0; }
+function shopClose() { MENU.on = 0; MENU.shop = 0; AU.ui('no'); flush(); saveGame(); }
 function shopTick(m) {
-  const close = () => { m.on = 0; m.shop = 0; AU.ui('no'); flush(); saveGame(); }, k = SHK[m.sk], L = shopList(k); let go = -1; if (hit('menu')) return close();
-  if (m.ask) { const r = askTick(m); if (r === 0) { const id = m.ask, q = GEAR[id]; if (k === 'sell') { delete G_().own[id]; silver(Math.floor(q.price / 3)); AU.ui('got'); m.i = 0; } else { H.gold -= q.price; G_().own[id] = 1; AU.ui('got'); toast(`${q.n}`, 'y'); if (canWear(id) && !G_().on[slotOf(id)] && slotOf(id) !== 'w') equip(slotOf(id), id); } saveGame(); } if (r >= 0) m.ask = 0; return; }
-  for (const [x, y] of inp.taps.splice(0)) { if (x > 284 && y < 34) return close(); if (x < 92) { const i = Math.floor((y - 36) / 16); if (i >= 0 && i < SHK.length) { m.sk = i; m.gc = 0; m.i = 0; AU.ui('move'); return; } } else { const i = Math.floor(m.i / 5) * 5 + Math.floor((y - 40) / 22); if (y < 150 && L[i]) { if (m.gc && m.i === i) go = i; m.gc = 1; m.i = i; AU.ui('move'); } else if (y > 150 && m.gc && L[m.i]) go = m.i; } }
-  if (!m.gc) { if (hit('dodge')) return close(); if (hit('up')) { m.sk = (m.sk + SHK.length - 1) % SHK.length; AU.ui('move'); } if (hit('down')) { m.sk = (m.sk + 1) % SHK.length; AU.ui('move'); } hit('left'); if (hit('atk') || hit('ok') || hit('right')) { if (L.length) { m.gc = 1; m.i = 0; AU.ui('ok'); } else AU.ui('no'); } return; }
-  if (hit('left') || hit('dodge')) { m.gc = 0; AU.ui('no'); return; } hit('right'); if (L.length) { if (hit('up')) { m.i = (m.i + L.length - 1) % L.length; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % L.length; AU.ui('move'); } if (hit('atk') || hit('ok')) go = m.i; } else m.gc = 0;
-  if (go >= 0) { const id = L[go]; if (k !== 'sell' && G_().own[id]) { AU.ui('no'); toast('이미 가지고 있다', 'd'); } else if (k !== 'sell' && H.gold < GEAR[id].price) { AU.ui('no'); toast('은화가 모자라다', 'r'); } else { m.ask = id; m.ci = 0; AU.ui('ok'); } }
+  const SHK = shk(), k = SHK[m.sk]; let L = shopList(k), go = -1; if (hit('menu')) return shopClose();
+  if (m.ask) { const r = askTick(m); if (r === 0) { const id = m.ask, q = GEAR[id]; if (k === 'sell') { if (--G_().own[id] < 1) delete G_().own[id]; silver(Math.floor(q.price / 3)); AU.ui('got'); m.i = 0; m.gc = 0; } else { H.gold -= q.price; G_().own[id] = (G_().own[id] | 0) + 1; AU.ui('got'); toast(`${q.n}`, 'y'); if (canWear(id) && !G_().on[slotOf(id)] && slotOf(id) !== 'w') equip(slotOf(id), id); } saveGame(); } if (r >= 0) m.ask = 0; return; }
+  if (!tapZones()) return shopClose(); if (!m.on) return; if (m.act) { go = m.i; m.act = 0; }
+  if (go < 0 && !m.gc) { if (hit('dodge')) return shopClose(); const mv = d => { m.sk = (m.sk + d + SHK.length) % SHK.length; m.i = 0; AU.ui('move'); }; if (hit('up')) mv(-2); if (hit('down')) mv(2); if (hit('left')) mv(-1); if (hit('right')) { if (m.sk % 2) { if (L.length) { m.gc = 1; m.i = 0; AU.ui('ok'); } } else mv(1); } if (hit('atk') || hit('ok')) { if (L.length) { m.gc = 1; m.i = 0; AU.ui('ok'); } else AU.ui('no'); } return; }
+  if (go < 0) { if (hit('left') || hit('dodge')) { m.gc = 0; AU.ui('no'); return; } hit('right'); if (L.length) { if (hit('up')) { m.i = (m.i + L.length - 1) % L.length; AU.ui('move'); } if (hit('down')) { m.i = (m.i + 1) % L.length; AU.ui('move'); } if (hit('atk') || hit('ok')) go = m.i; } else m.gc = 0; }
+  L = shopList(shk()[m.sk]); if (go >= 0 && L[go]) { const id = L[go]; if (SHK[m.sk] !== 'sell' && ownFull(id)) { AU.ui('no'); } else if (SHK[m.sk] !== 'sell' && H.gold < GEAR[id].price) { AU.ui('no'); m.poor = G.t; } else { m.ask = id; m.ci = 0; AU.ui('ok'); } }
 }
 function drawShop(g, m) {
-  nine(g, 'win', 6, 28, 308, 206); nine(g, 'slot', 8, 8, 120, 24); text(g, '장비 상점', 68, 12, 'y', 11, 1); icon(g, 'coin', 218, 11); text(g, '은화 ' + H.gold, 238, 13, 'w', 9); text(g, '×', 304, 13, 'w');
-  SHK.forEach((k, i) => { const y = 36 + i * 16; if (i === m.sk) nine(g, 'slot_on', 12, y, 80, 17); text(g, k === 'sell' ? '장비 팔기' : GK[k], 22, y + 3, i === m.sk ? 'y' : 'w', 9); });
-  const k = SHK[m.sk], L = shopList(k), p0 = Math.floor(m.i / 5) * 5; if (!L.length) text(g, k === 'sell' ? '팔 수 있는 장비가 없다' : '들여놓은 물건이 없다', 202, 90, 'd', 9, 1);
-  L.slice(p0, p0 + 5).forEach((id, i) => { const y = 40 + i * 22, q = GEAR[id], own = G_().own[id] && k !== 'sell', on = m.gc && m.i === p0 + i; nine(g, on ? 'slot_on' : 'slot', 98, y, 208, 21); icon(g, q.ic, 102, y + 2); text(g, q.n, 123, y + 5, own ? 'd' : 'w', 9); text(g, own ? '가지고 있음' : '은화 ' + (k === 'sell' ? Math.floor(q.price / 3) : q.price), 298, y + 5, own ? 'd' : H.gold < q.price && k !== 'sell' ? 'r' : 'y', 9, 2); });
-  if (L.length > 5) text(g, `${p0 / 5 + 1}/${Math.ceil(L.length / 5)}`, 300, 150, 'y', 9, 2); const id = L[m.gc ? m.i : 0]; if (id) { g.save(); g.translate(-40, 0); gearInfo(g, id, slotOf(id), 162); g.restore(); } else if (k !== 'sell') text(g, GINFO[k], 102, 162, 'd', 9);
-  text(g, `${keyName('atk').replace(' 버튼', '')}: ${k === 'sell' ? '판다' : '산다'}   ${keyName('dodge').replace(' 버튼', '')}: 돌아간다`, 102, 215, 'd', 9);
-  if (m.ask) { const q = GEAR[m.ask]; drawAsk(g, q.n, k === 'sell' ? `은화 ${Math.floor(q.price / 3)}에 팔까?` : `은화 ${q.price}에 살까?`, k === 'sell' ? '판다' : '산다', '그만둔다', m.ci); }
+  nine(g, 'win', 6, 28, 308, 206); nine(g, 'slot', 8, 6, 100, 24); text(g, '장비 상점', 58, 9, 'y', 11, 1); icon(g, 'coin', 196, 10); text(g, fit('은화 ' + H.gold, 68, 9), 214, 12, m.poor && G.t - m.poor < 900 ? 'r' : 'w', 9); closeBtn(g, shopClose);
+  const SHK = shk(), sh = H.spin ? 28 : 32; SHK.forEach((k, i) => { const x = 11 + (i % 2) * 44, y = 36 + (i >> 1) * sh, on = i === m.sk, p = hot(x, y, 44, sh, () => { m.sk = i; m.gc = 0; m.i = 0; AU.ui('move'); }); nine(g, 'slot', x, y, 43, sh - 2); if (on || p) { g.fillStyle = '#28487c'; g.fillRect(x + 3, y + 3, 37, sh - 8); } text(g, k === 'sell' ? '팔기' : GK[k], x + 21.5, y + sh / 2 - 7, on ? 'y' : 'w', 9, 1); });
+  const k = SHK[m.sk], L = shopList(k), at = clamp(m.gc ? m.i : 0, 0, Math.max(0, L.length - 1)), p0 = Math.floor(at / GPG) * GPG, sell = k === 'sell'; if (!L.length) text(g, sell ? '팔 수 있는 장비가 없다' : '들여놓은 물건이 없다', 204, 88, 'd', 9, 1);
+  L.slice(p0, p0 + GPG).forEach((id, i) => { const q = GEAR[id], own = ownFull(id) && !sell; gearRow(g, id, slotOf(id), 102, 38 + i * 27, 204, m.gc && at === p0 + i, own ? 'd' : H.gold < q.price && !sell ? 'r' : 'w', own ? '가지고 있음' : '은화 ' + (sell ? Math.floor(q.price / 3) : q.price), () => { m.gc = 1; m.i = p0 + i; AU.ui('move'); }); });
+  const id = L[at]; if (id) gearInfo(g, id, slotOf(id), 108, 148, 190); pager(g, m, p0 / GPG, Math.ceil(L.length / GPG), 102, 202);
+  if (id) { const own = ownFull(id) && !sell; btn(g, own ? '가지고 있음' : gkey('atk', m.gc ? sell ? '판다' : '산다' : '고른다'), 226, 202, 80, 26, () => { if (m.gc) m.act = 1; else { m.gc = 1; m.i = at; m.act = 1; } }, { dis: own }); }
+  if (m.ask) { const q = GEAR[m.ask]; drawAsk(g, q.n, sell ? `은화 ${Math.floor(q.price / 3)}에 팔까?` : `은화 ${q.price}에 살까?`, sell ? '판다' : '산다', '그만둔다', m.ci, m); }
 }

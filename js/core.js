@@ -12,9 +12,9 @@ var RE = null; // 저장 지점까지 되짚는 중인지
 var KV = { mem: {}, sum: {}, ls: true, db: null };
 function load(k) { let s = null; try { s = localStorage.getItem(k); } catch (e) { KV.ls = false; } try { return JSON.parse(s ?? KV.mem[k] ?? null); } catch (e) { return null; } }
 function store(k, v) { const s = JSON.stringify(v); KV.mem[k] = s; delete KV.sum[k]; try { localStorage.setItem(k, s); KV.ls = true; } catch (e) { KV.ls = false; try { localStorage.removeItem(k); } catch (_) { } } try { KV.db?.transaction('kv', 'readwrite').objectStore('kv').put(s, k); } catch (e) { KV.db = null; } }
-const SAVES = ['ark.save', 'ark.s1', 'ark.s2', 'ark.s3'];
+const SAVES = ['ark.save', 'ark.s1', 'ark.s2', 'ark.s3', 'ark.p1', 'ark.p2', 'ark.p3'];
 // 저장 칸에 보여 줄 요약. 화면을 그릴 때마다 전체 기록을 풀지 않도록 기억해 둔다
-function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.best || 0, done: s.h.done } : null; } return KV.sum[k]; }
+function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.spin ? -1 : s.h.best || 0, done: s.h.done, spin: s.h.spin, rk: s.h.sp?.rk, wk: s.h.gear?.on?.w } : null; } return KV.sum[k]; }
 const newest = () => SAVES.filter(slotInfo).sort((a, b) => slotInfo(b).d - slotInfo(a).d)[0];
 const saveBlocked = () => !KV.ls && !KV.db;
 const opt = Object.assign({ fill: 0, bgm: 7, sfx: 8, shake: 1, vib: 1, spd: 1 }, load('ark.opt') || {});
@@ -74,6 +74,7 @@ function text(g, s, x, y, col = 'w', sz = 11, al = 0, sh = 1) {
   const run = (c0, dx, dy) => { const t = tinted(im, c0); let q = x + dx; for (const c of s) { const i = m.get(c); if (i === undefined) { q += 6; continue; } g.drawImage(t, (i % f.cols) * f.w, (i / f.cols | 0) * f.h, f.w, f.h, q, y + dy, f.w, f.h); q += f.adv[i]; } };
   if (sh) { run(COL.k, 1, 1); run(COL.k, 0, 1); } run(COL[col] || col, 0, 0);
 }
+const fit = (s, w, sz = 11) => { s = String(s); if (textW(s, sz) <= w) return s; while (s && textW(s + '…', sz) > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
 function wrap(s, w, sz = 11) {
   const out = []; for (const para of s.split('\n')) {
     let l = ''; for (const word of para.split(/(?<= )/)) {
@@ -95,15 +96,15 @@ function nine(g, n, x, y, w, h) {
 // ───────── 입력: 120ms 버퍼 ─────────
 const BUF = 120;
 const inp = { down: {}, at: {}, tap: null, taps: [], ptr: new Map() };
-const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'atk', KeyZ: 'atk', KeyS: 'heavy', KeyX: 'heavy', Space: 'jump', KeyD: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyW: 'guard', KeyV: 'guard', KeyE: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'item', Escape: 'menu', KeyM: 'menu', Tab: 'menu', KeyT: 'quest', KeyO: 'quest', Enter: 'ok' };
+const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'atk', KeyZ: 'atk', KeyS: 'heavy', KeyX: 'heavy', Space: 'jump', KeyD: 'dodge', KeyC: 'dodge', ShiftLeft: 'dodge', KeyW: 'guard', KeyV: 'guard', KeyE: 'skill', KeyB: 'skill', KeyQ: 'item', KeyR: 'sk2', KeyF: 'sk3', Escape: 'menu', KeyM: 'menu', Tab: 'menu', KeyT: 'quest', KeyO: 'quest', Enter: 'ok' };
 function press(a) { if (!inp.down[a]) { inp.at[a] = performance.now(); } inp.down[a] = 1; }
 function release(a) { inp.down[a] = 0; }
 function hit(a, w = BUF) { if (inp.at[a] && performance.now() - inp.at[a] < w) { inp.at[a] = 0; return true; } return false; }
 function peek(a) { return !!(inp.at[a] && performance.now() - inp.at[a] < BUF); }
-function flush() { inp.at = {}; inp.taps.length = 0; }
+function flush() { inp.at = {}; inp.taps.length = 0; inp.swipe = null; if (inp.ui) inp.ui.used = inp.ui.drag = 1; }
 addEventListener('keydown', e => { const a = KEY[e.code]; if (e.code === 'KeyF' && !e.repeat) { fullscreen(true); return; } if (a) { e.preventDefault(); if (!e.repeat) press(a); view.keys = 1; } wake(); });
 addEventListener('keyup', e => { const a = KEY[e.code]; if (a) release(a); });
-addEventListener('blur', () => { inp.down = {}; inp.ptr.clear(); });
+addEventListener('blur', () => { inp.down = {}; inp.ptr.clear(); inp.ui = null; });
 const TB = []; // 터치 버튼
 function layoutTouch() {
   TB.length = 0; const s = view, R = s.sw, H = s.sh; const wide = (s.sw - VW) / 2;
@@ -111,7 +112,7 @@ function layoutTouch() {
   view.pad = { x: wide >= 100 ? Math.max(4, (wide - 96) >> 1) : 4, y: by - 100, r: 48 };
   const add = (n, x, y, z) => TB.push({ n, x: x | 0, y: y | 0, z });
   add('atk', rx - 58, by - 58, 52); add('heavy', rx - 104, by - 44, 40); add('dodge', rx - 50, by - 104, 40); add('guard', rx - 96, by - 90, 40);
-  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28); add('quest', R - 66, 6, 28);
+  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); if (inSpin()) { add('sk2', rx - 134, by - 114, 34); add('sk3', rx - 172, by - 72, 34); } add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28); add('quest', R - 66, 6, 28);
 }
 function toArt(cx, cy) { let x = cx, y = cy; if (view.rot) { x = cy; y = innerWidth - cx; } return [x * view.dpr / view.k, y * view.dpr / view.k]; }
 function ptrUpdate() {
@@ -120,19 +121,28 @@ function ptrUpdate() {
     if (p.role === 'pad') { const dx = p.x - (view.pad.x + 48), dy = p.y - (view.pad.y + 48), d = Math.hypot(dx, dy); if (d > 9) { if (Math.abs(dx) > d * .38) want[dx < 0 ? 'left' : 'right'] = 1; if (Math.abs(dy) > d * .38) want[dy < 0 ? 'up' : 'down'] = 1; } }
     else if (p.role) want[p.role] = 1;
   }
-  for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'item', 'menu', 'quest']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
+  for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'sk2', 'sk3', 'item', 'menu', 'quest']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
 }
+// 창이 떠 있는 동안에는 화면 전체가 창의 것이다. 뒤에 있는 방향 패드와 버튼은 눌리지 않는다
+const modal = () => MENU.on || G.choice || G.dmenu || G.mode === 'title';
+function uiMove(p) { if (!p.drag && Math.hypot(p.x - p.x0, p.y - p.y0) > 11) p.drag = 1; }
+function uiUp(p, ok) { if (inp.ui === p) inp.ui = null; if (!ok || !modal()) return; if (!p.drag) inp.taps.push([p.x0 - view.gx, p.y0 - view.gy]); else if (!p.used && !p.slide) { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) inp.swipe = Math.abs(dy) > Math.abs(dx) ? [0, dy < 0 ? 1 : -1] : [dx < 0 ? 1 : -1, 0]; } }
+// 화면을 그릴 때 누를 수 있는 자리를 함께 적어 둔다. 보이는 모양과 눌리는 자리가 항상 같다
+let ZN = []; const hot = (x, y, w, h, f, drag) => { ZN.push({ x, y, w, h, f, drag }); const u = inp.ui; if (!u || u.drag) return false; const X = u.x - view.gx, Y = u.y - view.gy; return X >= x && X < x + w && Y >= y && Y < y + h; };
+function zoneAt(x, y) { let b = null, bd = 6; for (let i = ZN.length - 1; i >= 0; i--) { const z = ZN[i], d = Math.max(z.x - x, x - z.x - z.w, z.y - y, y - z.y - z.h, 0); if (d === 0) return z; if (d < bd) { bd = d; b = z; } } return b; }
+function btn(g, s, x, y, w, h, f, o = {}) { const p = !o.dis && hot(x, y, w, h, f); nine(g, p || o.on ? 'slot_on' : 'slot', x, y, w, h); text(g, s, x + w / 2, y + h / 2 - 6, o.dis ? 'd' : o.col || (p || o.on ? 'y' : 'w'), 9, 1); }
 function pd(e) {
   e.preventDefault(); wake(); if (e.pointerType === 'touch') { if (!view.touch) { view.touch = true; resize(); } view.keys = 0; }
   const [x, y] = toArt(e.clientX, e.clientY); const p = { x, y, role: null };
+  if (modal()) { Object.assign(p, { ui: 1, x0: x, y0: y, drag: 0 }); inp.ptr.set(e.pointerId, p); if (!inp.ui) inp.ui = p; ptrUpdate(); return; }
   if (view.touch && G.controls && !view.keys) {
     for (const b of TB) if (Math.hypot(x - b.x - b.z / 2, y - b.y - b.z / 2) < b.z / 2 + 4) { p.role = b.n; break; }
     if (!p.role && x < view.pad.x + 124 && y > view.pad.y - 34) p.role = 'pad';
   } else if (view.touch) for (const b of TB) if ((b.n === 'menu' || b.n === 'quest') && Math.hypot(x - b.x - 14, y - b.y - 14) < 17) p.role = b.n;
   inp.ptr.set(e.pointerId, p); if (!p.role) inp.taps.push([x - view.gx, y - view.gy]); ptrUpdate();
 }
-cvs.addEventListener('pointerdown', pd); cvs.addEventListener('pointermove', e => { const p = inp.ptr.get(e.pointerId); if (p) { [p.x, p.y] = toArt(e.clientX, e.clientY); ptrUpdate(); } });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (inp.ptr.delete(e.pointerId)) ptrUpdate(); });
+cvs.addEventListener('pointerdown', pd); cvs.addEventListener('pointermove', e => { const p = inp.ptr.get(e.pointerId); if (p) { [p.x, p.y] = toArt(e.clientX, e.clientY); if (p.ui) return uiMove(p); ptrUpdate(); } });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const p = inp.ptr.get(e.pointerId); if (!p) return; inp.ptr.delete(e.pointerId); if (p.ui) uiUp(p, n === 'pointerup'); ptrUpdate(); });
 cvs.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 let padPrev = {}; function pollPad() {
   const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean); if (!g) return; if (g.buttons.some(b => b.pressed)) view.pad1 = 1; const b = i => g.buttons[i]?.pressed, s = { left: b(14) || g.axes[0] < -.4, right: b(15) || g.axes[0] > .4, up: b(12) || g.axes[1] < -.4, down: b(13) || g.axes[1] > .4, atk: b(2), heavy: b(3), jump: b(0), dodge: b(1), guard: b(4) || b(6), skill: b(5) || b(7), item: b(8), menu: b(9) };
