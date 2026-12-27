@@ -14,7 +14,7 @@ function runWaits(dt) { for (let i = waits.length - 1; i >= 0; i--) { const w = 
 const DLG = { on: 0, L: null, R: null };
 async function faces(...n) { await need(n.map(x => 'face/' + (WHO[x]?.[1] || (x === 'ark' ? ARKF() : x)) + '.png')); }
 async function say(who, s, ex = 'n', o = {}) {
-  const id = RUN; const w = WHO[who], f = o.face || w[1] || ARKF(), me = who === 'ark' || who === 'me', side = o.side || (me ? 'L' : 'R'); if (G.skip) { if (RE) DLG[side] = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 999 }; await 0; chk(id); bdone(); return; } if (!o.noface) await img('face/' + f + '.png'); chk(id);
+  const id = RUN; const w = WHO[who], me = who === 'ark' || who === 'me', side = o.side || (me ? 'L' : 'R'); let f = o.face || w[1] || ARKF(); if (f === 'zenr' && side === 'R') f = 'zenrm'; // 뒤집어 그려도 늘 왼쪽 눈이 붉게 if (G.skip) { if (RE) DLG[side] = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 999 }; await 0; chk(id); bdone(); return; } if (!o.noface) await img('face/' + f + '.png'); chk(id);
   const slot = o.noface ? null : { f, ex: EXI[ex] ?? 0, t: 0 }; if (slot && DLG[side]?.f === f) slot.t = DLG[side].t; DLG[side] = slot;
   Object.assign(DLG, { on: 1, name: o.name || w[0], side, lines: wrap(s, 280), n: 0, len: 0, pitch: w[2] * (o.low ? .8 : 1), narr: 0, sp: o.slow ? 62 : 26, done: 0 }); DLG.len = DLG.lines.join('').length; const a = G.actors.find(a => a.id === who) || (me && G.player); DLG.a = a; await adv(id); bdone();
 }
@@ -44,16 +44,17 @@ const facing = (a, d) => { a = typeof a === 'string' ? A(a) : a; a.face = typeof
 const pose = (a, n, fix = null) => { a = typeof a === 'string' ? A(a) : a; if (n === 'sit') { a.sitDown(); a.posed = true; return; } a.set(n, 1); a.fix = fix; a.fixed = fix; a.posed = n !== 'stand' && n !== 'idle'; };
 const mark = async (a, n, ms = 800) => { a = typeof a === 'string' ? A(a) : a; a.mark = n; await wait(ms); a.mark = null; };
 async function swingShow(a, mv = 'atk1', o = {}) { a = typeof a === 'string' ? A(a) : a; a.armed = true; const m = MOVES[mv]; a.set(mv, 1); if (G.skip) { a.set('idle'); a.fix = null; return; } for (let i = 0; i < m.d.length; i++) { a.fix = a.fixed = i; a.trail = i >= m.act[0]; if (i === m.act[0]) AU.swing(o.snd || 'blade'); if (i === m.act[1]) o.hit?.(); await wait(m.d[i] * (o.k || 1)); } a.trail = false; a.fix = a.fixed = null; if (!o.hold) a.set('idle'); }
+const keyDo = a => (view.touch && !view.keys) ? keyName(a) + '을' : a === 'move' ? '방향키를' : keyName(a) + ' 키를'; // 안내 문장에 넣는 단추 이름
 const keyName = a => (view.touch && !view.keys) ? ({ atk: '공격 버튼', heavy: '강공격 버튼', dodge: '회피 버튼', jump: '점프 버튼', guard: H.spin && isMage() ? '4번 기술 버튼' : '방어 버튼', skill: H.spin ? '1번 기술 버튼' : '강화 버튼', sk2: '2번 기술 버튼', sk3: '3번 기술 버튼', item: '물약 버튼', quest: '두루마리 버튼', move: '방향 버튼', talk: '말풍선 버튼' })[a] : ({ atk: 'A', heavy: 'S', dodge: 'D', jump: 'Space', guard: 'W', skill: 'E', sk2: 'R', sk3: 'F', item: 'Q', quest: 'T', move: '방향키', talk: 'A' })[a];
 function objective(s) { G.obj = s ? { s, t: 0 } : null; }
 function hint(s, btn) { G.hint = s ? { s, btn } : null; }
 function bindTalk(a, f, o = {}) {
-  const p = G.player; if (!a.spot) a.mark = a.mark || 'dots'; a.talk = async () => { G.controls = false; const bf = a.face; a.busy = 1; const gt = a.goto; a.goto = null; a.set('stand'); facing(a, p); facing(p, a); p.set(p.armed ? 'idle' : 'stand'); a.mark = null; const keep = f(a); await (Array.isArray(keep) ? talk(keep) : keep); a.busy = 0; if (gt) a.goto = gt; a.face = bf; if (!G.exDone) { o.after?.(); G.controls = true; flush(); } };
+  if (!a.spot) a.mark = a.mark || 'dots'; a.talk = async () => { const p = G.player; if (!p) return; G.controls = false; const bf = a.face; a.busy = 1; const gt = a.goto; a.goto = null; a.set('stand'); facing(a, p); facing(p, a); p.set(p.armed ? 'idle' : 'stand'); a.mark = null; const keep = f(a); await (Array.isArray(keep) ? talk(keep) : keep); a.busy = 0; if (gt) a.goto = gt; a.face = bf; if (!G.exDone) { o.after?.(); G.controls = true; flush(); } };
 }
 // 자유 이동. to 에 닿거나 done() 이 참이면 끝난다.
 const explore = (o = {}) => beat('explore', lv => explore0({ ...o, lv: lv || o.lv }), async L => { const p = G.player; endTalk(); p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); setBody(p, L.p); if (L.a !== undefined) G.scene.amb = L.a; o.keep?.(L.v); G.goal = null; G.actors = G.actors.filter(a => !a.gone); }, () => ({ p: body(G.player), a: G.scene.amb, v: o.keep?.() }));
 async function explore0(o = {}) {
-  const id = RUN; endTalk(); const p = G.player; G.skip = false; p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); camFree(); if (o.lv) { setBody(p, o.lv.p); snapCam(); } if (o.goal) objective(o.goal); if (o.hint) hint(o.hint, o.btn); G.goal = o.to ? { x: o.to[0], z: o.to[1] } : null; G.perm = o.perm || null; flush(); G.controls = true; saveGame();
+  const id = RUN; endTalk(); const p = G.player; G.skip = false; p.posed = false; p.fixed = null; p.armed = !!o.armed; p.go('free', p.armed ? 'idle' : 'stand'); camFree(); if (o.lv) { setBody(p, o.lv.p); snapCam(); } if (o.goal) objective(o.goal); if (o.hint) { hint(o.hint, o.btn); G.hint.ms = o.hintMs; } G.goal = o.to ? { x: o.to[0], z: o.to[1] } : null; G.perm = o.perm || null; flush(); G.controls = true; saveGame();
   G.exDone = false; if (o.talk) for (const k in o.talk) { const a = A(k); if (a) bindTalk(a, o.talk[k], o); }
   G.exDone = false; o.after?.(); await until(dt => { o.tick?.(dt); if (!G.controls) return !!G.exDone; if (o.done?.() || G.exDone) return true; if (o.to && Math.abs(p.x - o.to[0]) < 14 && (!o.to[1] || Math.abs(p.z - o.to[1]) < 26)) return true; return false; });
   chk(id); G.exDone = false; G.controls = false; G.goal = null; objective(null); hint(null); for (const a of G.actors) { a.talk = null; if (a.mark === 'dots') a.mark = null; } p.set(p.armed ? 'idle' : 'stand');
@@ -66,6 +67,8 @@ const fight = o => beat('fight', lv => fight0({ ...o, lv: lv || o.lv }), async L
 }, () => ({ p: body(G.player), f: G.foes.map(foeState) }));
 const endFight = p => { G.stopAI = false; G.controls = false; G.boss = null; G.bounds = null; G.onDeath = null; G.perm = null; G.onParry = G.onGuard = G.onEvade = G.onDodge = G.onHurt = null; objective(null); hint(null); p.trail = false; p.y = 0; p.set('idle'); p.buff = 0; if (!p.awake) p.aura = 0; };
 async function fight0(o) {
+  if (!H.spin && o.boss && o.foes && !/카일라/.test(o.boss)) o = { ...o, foes: o.foes.map(([k, x, z, q]) => [k, x, z, { ...(q || {}), hp: Math.round((q?.hp || FOE[k].hp) * 2.2), atk: Math.round((q?.atk || FOE[k].atk) * 1.35) }]) }; // 본편 보스는 더 단단하고 아프다 (카일라는 원래 어렵다)
+  o = thicken(o);
   const id = RUN; endTalk(); const p = G.player;
   // 적의 그림을 다 받은 뒤에 싸움을 시작한다
   await load_(...(o.foes || []).flatMap(([k, , , q]) => [q?.spr || FOE[k].spr, q?.wpn || FOE[k].wpn].filter(Boolean))); chk(id);
@@ -107,7 +110,7 @@ function drawUI(dt) {
   if (G.timer !== null && G.timer !== undefined) { spr(g, 'ui/timer.png', 248, 4); const s = Math.max(0, G.timer), m = s / 60 | 0, q = s % 60 | 0; text(g, String(m).padStart(2, '0') + ':' + String(q).padStart(2, '0'), 280, 8, s < 61 ? 'r' : 'w', 11, 1); }
   if (G.obj && G.controls) { G.obj.t += dt; const w = textW(G.obj.s), arm = p?.armed, y = G.timer != null ? 27 : arm && w > 160 ? skHudOn() && skN() > 3 ? 73 : 44 : 6, X = arm ? 312 - w / 2 : 160; if (G.obj.t > 0) { spr(g, 'ui/ribbon.png', Math.min(X - 100, 120), y); if (w > 120) { g.globalAlpha = .5; g.fillStyle = '#120e1c'; g.fillRect(Math.round(X - w / 2) - 6, y + 1, w + 12, 14); g.globalAlpha = 1; } text(g, G.obj.s, X, y, 'y', 11, 1); } }
   const nr = G.controls && p && p.near; if (nr) { const s = (view.touch && !view.keys ? '' : keyName('atk') + ': ') + (nr.label || '말을 건다'), w = textW(s); const ny = G.boss ? 184 : 212; nine(g, 'slot_on', 160 - w / 2 - 10, ny, w + 20, 21); text(g, s, 160, ny + 2, 'w', 11, 1); }
-  if (G.hint && G.controls) G.hint.t = (G.hint.t || 0) + dt;
+  if (G.hint && G.controls) G.hint.t = (G.hint.t || 0) + dt; if (G.hint?.ms && G.hint.t > G.hint.ms) G.hint = null;
   if (G.hint && G.controls && !nr && !(G.boss && !G.hint.btn && G.hint.t > 7000)) { const L = wrap(G.hint.s, 280), w = Math.max(...L.map(l => textW(l))), h = L.length * 15 + 6, y = (G.boss ? 205 : 233) - h; nine(g, 'slot', 160 - w / 2 - 10, y, w + 20, h); L.forEach((l, i) => text(g, l, 160, y + 2 + i * 15, 'w', 11, 1)); }
   if (G.gauge) { const q = G.gauge; spr(g, 'ui/gauge.png', 98, 120); spr(g, 'ui/needle.png', 98 + q.v * 118 - 1, 114); }
   if (G.count) { nine(g, 'win', 116, 44, 88, 36); text(g, G.count[0], 160, 49, 'd', 9, 1); text(g, G.count[1], 160, 61, 'y', 11, 1); }
@@ -157,7 +160,7 @@ async function asLisette(body, x, z, f) {
   try { await f(p); } finally { [H.body, H.wpn] = saved; }
 }
 // 기술을 한 번씩 써 볼 때까지 버튼을 알려 준다
-function lisHints() { let a = 0, b = 0, last = ''; return () => { const p = G.player; if (p.st === 'lunge') a = 1; if (p.ruT > G.t) b = 1; const w = !a ? 'heavy' : !b ? 'skill' : 'dodge'; if (w === last) return; last = w; if (a && b) { hint('회피 직후에 질풍 찌르기를 쓰면 세 번 찌른다', 'dodge'); setTimeout(() => { if (G.hint?.btn === 'dodge') hint(null); }, 6000); } else hint(a ? keyName('skill') + ': 루루의 마력탄 (앞이 안 보이게 한다)' : keyName('heavy') + ': 질풍 찌르기 (꿰뚫고 지나간다)', w); }; }
+function lisHints() { let a = 0, b = 0, last = ''; return () => { const p = G.player; if (p.st === 'lunge') a = 1; if (p.ruT > G.t) b = 1; const w = !a ? 'heavy' : !b ? 'skill' : 'dodge'; if (w === last) return; last = w; if (a && b) { hint('회피한 직후에 질풍 찌르기를 쓰면 세 번 연속으로 찌릅니다.', 'dodge'); setTimeout(() => { if (G.hint?.btn === 'dodge') hint(null); }, 6000); } else hint(a ? keyDo('skill') + ' 누르면 루루가 마력탄을 쏘아 적의 앞을 가립니다.' : keyDo('heavy') + ' 누르면 질풍 찌르기로 적을 꿰뚫고 지나갑니다.', w); }; }
 // 흩어진 것을 차례로 살펴보거나 줍는다. L: [[x, z, 이름표, 대사 또는 함수], ...]
 async function lookAll(goal, L, o = {}) {
   const T = {}, seen = L.map(() => 0), sp = L.map((q, i) => { const a = new Spot({ id: 'la' + i, x: q[0], z: q[1], label: q[2], ...(o.ic ? { ic: o.ic, kind: 'item' } : { kind: 'see' }) }); G.actors.push(a); T['la' + i] = async w => { w.gone = 1; if (o.ic) AU.ui('up'); if (typeof q[3] === 'function') await q[3](); else if (q[3]) await talk(q[3]); seen[i] = 1; if (o.count) toast(`${o.count} ${seen.filter(Boolean).length}/${L.length}`, 'n'); }; return a; });

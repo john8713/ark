@@ -106,13 +106,19 @@ addEventListener('keydown', e => { const a = KEY[e.code]; if (e.code === 'KeyF' 
 addEventListener('keyup', e => { const a = KEY[e.code]; if (a) release(a); });
 addEventListener('blur', () => { inp.down = {}; inp.ptr.clear(); inp.ui = null; });
 const TB = []; // 터치 버튼
+// 카메라 구멍과 둥근 모서리를 피할 만큼의 여백(도트 단위): 왼쪽, 오른쪽, 아래
+let safeEl = null;
+function safeArea() {
+  if (view.rot) return [0, 0, 0]; if (!safeEl) { safeEl = document.createElement('div'); safeEl.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(safeEl); }
+  const c = getComputedStyle(safeEl), q = v => Math.ceil((parseFloat(v) || 0) * view.dpr / view.k), T = window.__inset; return T ? T.map(v => q(v)) : [q(c.paddingLeft), q(c.paddingRight), q(c.paddingBottom)];
+}
 function layoutTouch() {
   TB.length = 0; const s = view, R = s.sw, H = s.sh; const wide = (s.sw - VW) / 2;
-  const rx = wide >= 120 ? R - 8 : R - 4, by = H - (H > 262 ? 14 : 6);
-  view.pad = { x: wide >= 100 ? Math.max(4, (wide - 96) >> 1) : 4, y: by - 100, r: 48 };
+  const [sl, sr, sb] = safeArea(), rx = Math.min(wide >= 120 ? R - 8 : R - 4, R - sr - 2), by = H - Math.max(H > 262 ? 14 : 6, sb);
+  view.pad = { x: Math.max(wide >= 100 ? Math.max(4, (wide - 96) >> 1) : 4, sl ? sl + 2 : 0), y: by - 100, r: 48 };
   const add = (n, x, y, z) => TB.push({ n, x: x | 0, y: y | 0, z });
   add('atk', rx - 58, by - 58, 52); add('heavy', rx - 104, by - 44, 40); add('dodge', rx - 50, by - 104, 40); add('guard', rx - 96, by - 90, 40);
-  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); if (inSpin()) { add('sk2', rx - 134, by - 114, 34); add('sk3', rx - 172, by - 72, 34); } add('item', rx - 84, by - 122, 28); add('menu', R - 34, 6, 28); add('quest', R - 66, 6, 28);
+  add('jump', rx - 142, by - 38, 34); add('skill', rx - 136, by - 78, 34); if (inSpin()) { add('sk2', rx - 134, by - 114, 34); add('sk3', rx - 172, by - 72, 34); } add('item', rx - 84, by - 122, 28); add('menu', R - 34 - Math.max(0, sr - 4), 6, 28); add('quest', R - 66 - Math.max(0, sr - 4), 6, 28);
   // 설정에서 옮긴 만큼 자리를 바꾼다. 화면 크기가 달라져도 밖으로 나가지 않는다
   const M = opt.pad || {}, mv = (o, n, z) => { o.x0 = o.x; o.y0 = o.y; const q = M[n]; if (q) { o.x = clamp(o.x + q[0], 0, R - z) | 0; o.y = clamp(o.y + q[1], 0, H - z) | 0; } }; mv(view.pad, 'pad', 96); for (const b of TB) if (b.n !== 'menu' && b.n !== 'quest') mv(b, b.n, b.z);
 }

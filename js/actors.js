@@ -61,7 +61,7 @@ class Actor {
     if (this.mon) {
       const m = MONDATA[this.spr]; let im = IMG['mon/' + this.spr + '.png']; if (!im) { img('mon/' + this.spr + '.png'); return; } if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec'); const f = this.frame(); g.drawImage(im, (f % m.cols) * m.w, ((f / m.cols | 0) + (this.face < 0 ? m.rows : 0)) * m.h, m.w, m.h, X - (m.w >> 1) + (this.ox || 0) * this.face, Y - m.h + (this.foot ?? 2), m.w, m.h);
     } else {
-      const Z = CD.size[this.spr]; let im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } const xk = this.xok(), f = this.frame(), mt = xk ? CD.xmeta[this.spr][f] : CD.meta[this.spr][f], L = this.face < 0, rw = xk ? CD.xrows : CD.rows; if (xk) im = IMG['char/x_' + this.spr + '.png']; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
+      const Z = CD.size[this.spr]; const sn = this.spr === 'zenr' && this.face < 0 ? 'zenrm' : this.spr; let im = IMG[sheet(sn)]; if (!im) { img(sheet(sn)); im = IMG[sheet(this.spr)]; if (!im) { img(sheet(this.spr)); return; } } const xk = this.xok(), f = this.frame(), mt = xk ? CD.xmeta[this.spr][f] : CD.meta[this.spr][f], L = this.face < 0, rw = xk ? CD.xrows : CD.rows; if (xk) im = IMG['char/x_' + this.spr + '.png']; if (this.flash > 0) im = tinted(im, this.flashC || '#f8f4ec');
       const bx = X - (Z >> 1), by = Y - (Z === 32 ? 30 : 22), wp = this.wpn, wn = this.kid ? 'stick' : WPN[wp]?.sp || wp, wi = wp !== 'none' && (IMG[`char/w_${wn}.png`] || void img(`char/w_${wn}.png`)), wk = WPN[wp]?.kind;
       const wd = (hx, hy, a) => { let k = Math.round(a / 15) % 24; if (L) k = (36 - k) % 24; g.drawImage(this.flash > 0 ? tinted(wi, this.flashC || '#f8f4ec') : wi, (k % 8) * 64, (k >> 3) * 64, 64, 64, X + Math.round(hx) * this.face - 32, Y + Math.round(hy) - 32, 64, 64); };
       const show = wi && !(mt[4] && !this.armed) && this.armed && this.anim !== 'down' && !(this.anim === 'dodge' && f - CD.anims.dodge[0] > 0 && f - CD.anims.dodge[0] < 3), back = wi && wk !== 'gaunt' && !this.armed && !this.noBack && !/lie|down|sit|floor/.test(this.anim) && !this.rise;
@@ -211,7 +211,7 @@ class Hero extends Actor {
   }
   hurtFrom(e, dmg, o = {}) {
     if (this.st === 'dead' || !G.controls) return 'miss'; const D = this.D || derive();
-    if (this.wall > G.t) dmg *= .45; if (this.inv > 0) { if (this.st === 'dodge' && G.t - this.dodgeT < 190 && !this.pd) { this.pd = 1; setTimeout(() => this.pd = 0, 400); this.focus = 900; addFx('num', this.x, this.z, 36, { s: '반보', c: 'b' }); AU.tone(1320, .1, { type: 'sine', v: .09 }); train('AGI', 1.2); G.onEvade?.(e); } return 'miss'; }
+    if (this.wall > G.t) dmg *= .45; if (this.inv > 0) { if (this.st === 'dodge' && G.t - this.dodgeT < 190 && !this.pd) { this.pd = 1; setTimeout(() => this.pd = 0, 400); this.focus = 900; addFx('num', this.x, this.z, 36, { s: '회피', c: 'b' }); AU.tone(1320, .1, { type: 'sine', v: .09 }); train('AGI', 1.2); G.onEvade?.(e); } return 'miss'; }
     const front = (e.x - this.x) * this.face > -4;
     if (this.st === 'guard' && front && !o.unblock) {
       if (this.gt < 140 + pf('guard') * 4 + (offKind() === 'shield' ? 50 : 0)) { AU.parry(); stop(80); shake(2, 110, 0); haptic([14, 30, 26]); this.flash = 70; this.flashC = '#f8dc74'; addFx('spark', this.x + this.face * 12, this.z, 18, { row: 0 }); addFx('num', this.x, this.z, 36, { s: '받아치기', c: 'y' }); this.sp = Math.min(D.sp, this.sp + 12); this.focus = 900; this.bind = 700; e.stagger?.(know('bind') ? 1300 : 850); if (know('third') && this.wpn === 'azure') { frost(e.x, e.z, 26, 9); AU.fx('ice'); e.hurtBy?.(this, Math.round(dmg * 1.6 + D.atk * 1.1), { kb: this.face * 3, hv: 1 }); } prof('guard', 5); G.onParry?.(e); return 'parry'; }
@@ -331,7 +331,7 @@ function arrow(p, o) {
     if (this.off) return; const d = this.t / 16.7 * o.v; this.x = x0 + fc * d; const X = Math.round(this.x) - cx, Y = Math.round(z - h); g.fillStyle = o.hv ? '#b4e4f4' : '#ecd4a4'; g.fillRect(X - (fc > 0 ? 9 : 0), Y, 10, 1); g.fillStyle = '#f8f4ec'; g.fillRect(X + (fc > 0 ? 0 : -1), Y - 1, 2, 3); g.fillStyle = o.foe ? '#a43438' : '#dcdce4'; g.fillRect(X - fc * 9 - (fc < 0 ? 0 : 1), Y - 1, 2, 3); if (o.hv) { g.fillStyle = '#4c8cc4'; g.fillRect(X - (fc > 0 ? 24 : -10), Y, 14, 1); }
     const b = G.bounds || [0, G.scene.w]; if (d > o.far || this.x < b[0] || this.x > b[1]) { this.off = 1; this.life = 0; return; } if (!G.controls) return;
     if (o.foe) { const q = G.player; if (q && Math.abs(q.x - this.x) < 9 && Math.abs(q.z - z) < 9 && q.y < 22) { const r = q.hurtFrom({ x: q.x - fc * 10, stagger() { }, hurtBy() { } }, o.foe, {}); if (r === 'miss') return; this.off = 1; this.life = 0; } return; }
-    for (const e of [...G.actors, ...(G.targets || [])]) { if (e === p || !e.hurtBy || e.dead || hits.has(e) || e instanceof Hero) continue; if (Math.abs(e.x - this.x) < e.hr + 5 && Math.abs(e.z - z) < 11 + (e.zr || 0) && (e.y || 0) < 30) { hits.add(e); o.hit(e); if (!o.pierce) { this.off = 1; this.life = 0; return; } } }
+    for (const e of [...G.actors, ...(G.targets || [])]) { if (e === p || !e.hurtBy || e.dead || hits.has(e) || e instanceof Hero) continue; const nr = (e.x - x0) * fc; if ((Math.abs(e.x - this.x) < e.hr + 5 || this.t < 40 && nr > -20 && nr < 0) && Math.abs(e.z - z) < 11 + (e.zr || 0) && (e.y || 0) < 30) { hits.add(e); o.hit(e); if (!o.pierce) { this.off = 1; this.life = 0; return; } } }
   } });
 }
 // 함께 싸우는 동료
@@ -345,10 +345,32 @@ function bolt(p, e, i, D) {
 class Ally extends Actor {
   constructor(spr, x, z, o = {}) { super(spr, x, z, { armed: true, wpn: 'zen', slashC: 'steel', wlen: 20, dmg: 16, ...o }); this.s = 'idle'; this.cdT = 600; }
   tick(dt) {
-    if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const es = G.actors.filter(e => e instanceof Foe && !e.dead && !e.idle && (!e.wild || e.hot)), e = es.sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0];
-    if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < 44 && Math.abs(e.z - this.z) < 16) { if (/^lisette/.test(this.spr) && (this.sk = (this.sk || 0) + 1) % 4 === 0) { const f = this.face; this.x = clamp(e.x + f * 26, 12, (G.bounds?.[1] ?? G.scene.w) - 12); for (let i = 0; i < 5; i++) addFx('spark', e.x - f * (26 - i * 12), e.z, 16, { row: 2 }); e.hurtBy(this, this.dmg * 2, { kb: f, hv: 1 }); this.face = -f; } e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
-    const go = (x, z, v) => { const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz); if (d < 4) { this.set('idle'); return true; } this.x += dx / d * v * k; this.z = clamp(this.z + dz / d * v * k, ZMIN, ZMAX); if (Math.abs(dx) > 2) this.face = sgn(dx); this.set(v > 1.4 ? 'run' : 'walk'); };
-    if (e) { const sd = this.x < e.x ? -1 : 1; if (go(e.x + sd * 24, e.z, 1.9) || (Math.abs(e.x - this.x) < 30 && Math.abs(e.z - this.z) < 8)) { this.face = sgn(e.x - this.x); if (this.cdT <= 0) { this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); } } } else { if (!this.eng) this.fol = 1; this.tag = 1; tagAlong(this, dt, 28, 0); }
+    if (!G.controls) return super.tick(dt); this.at += dt; const k = dt / 16.7, P = G.player; this.cdT -= dt; this.fix = null; const e = this.pickFoe(dt);
+    if (this.s === 'atk') { this.ft += dt; const m = MOVES[this.anim]; let t = this.ft, i = 0; while (i < m.d.length && t > m.d[i]) t -= m.d[i++]; if (i >= m.d.length) { this.s = 'idle'; this.trail = false; this.cdT = this.rest_ || 750; this.set('idle'); return; } this.fix = i; this.trail = i >= m.act[0]; if (i >= m.act[0] && !this.did && e) { this.did = 1; if (Math.abs(e.x - this.x) < e.hr + 40 && Math.abs(e.z - this.z) < 17) { if (/^lisette/.test(this.spr) && (this.sk = (this.sk || 0) + 1) % 4 === 0) { const f = this.face; this.x = clamp(e.x + f * 26, 12, (G.bounds?.[1] ?? G.scene.w) - 12); for (let i = 0; i < 5; i++) addFx('spark', e.x - f * (26 - i * 12), e.z, 16, { row: 2 }); e.hurtBy(this, this.dmg * 2, { kb: f, hv: 1 }); this.face = -f; } e.hurtBy(this, this.dmg, { kb: this.face * 2, hv: this.anim === 'heavy' }); AU.impact('blade', e.mat || 'flesh'); addFx('spark', e.x, e.z, 14, { row: 0 }); } } return; }
+    if (e) this.chase(e, dt, k); else { this.vx = this.vz = 0; this.mv2 = 0; if (!this.eng) this.fol = 1; this.tag = 1; tagAlong(this, dt, 28, 0); }
+  }
+  // 한번 고른 적은 쉽게 바꾸지 않는다. 다른 동료가 이미 붙은 적은 조금 멀게 친다
+  pickFoe(dt) {
+    this.tgT = (this.tgT || 0) - dt; const ok = e => e instanceof Foe && !e.dead && !e.gone && !e.idle && (!e.wild || e.hot); let c = ok(this.tg) && G.actors.includes(this.tg) ? this.tg : null;
+    if (c && (this.tgT > 0 || this.s === 'atk')) return c; this.tgT = 900;
+    const cost = e => Math.hypot(e.x - this.x, (e.z - this.z) * 1.3) + 46 * G.actors.filter(a => a instanceof Ally && a !== this && a.tg === e).length - (e === c ? 55 : 0);
+    const n = G.actors.filter(ok).sort((a, b) => cost(a) - cost(b))[0] || null; if (n !== this.tg) { this.sd = 0; this.wait2 = rnd(90, 260); } return this.tg = n;
+  }
+  // 적을 그대로 따라 하지 않고, 틈을 두고 있다가 벌어지면 부드럽게 다가간다
+  chase(e, dt, k) {
+    const b = G.bounds || [0, G.scene.w], lo = b[0] + 12, hi = b[1] - 12, near = e.hr + 17, ready = this.cdT <= 260, dx0 = this.x - e.x;
+    if (!this.sd) this.sd = sgn(dx0) || 1; if (dx0 * this.sd < -18) { if ((this.sdT = (this.sdT || 0) + dt) > 420) { this.sd *= -1; this.sdT = 0; } } else this.sdT = 0;
+    if (e.x + this.sd * near < lo) this.sd = 1; else if (e.x + this.sd * near > hi) this.sd = -1;
+    const pal = G.actors.filter(a => a instanceof Ally && a.tg === e), n = pal.indexOf(this), off = pal.length > 1 ? (n % 2 ? 9 : -5) : 0;
+    const tx = clamp(e.x + this.sd * (near + (ready ? 0 : 12)), lo, hi), tz = clamp(e.z + off, ZMIN, ZMAX), dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz);
+    const inR = Math.abs(dx0) < near + 13 && Math.abs(dx0) > e.hr * .5 && Math.abs(e.z - this.z) < 14;
+    if (inR && this.cdT <= 0) { this.vx = this.vz = 0; this.mv2 = 0; this.face = sgn(-dx0) || this.face; this.s = 'atk'; this.ft = 0; this.did = 0; this.set(pick(['atk1', 'atk2', 'atk3']), 1); AU.swing('blade'); return; }
+    if (this.mv2) { if (d < 5 || inR && (ready || d < 16)) { this.mv2 = 0; this.wait2 = rnd(140, 340); } }
+    else if (inR ? 0 : d > (ready ? 12 : 26) || Math.abs(dz) > 16) { this.wait2 = (this.wait2 ?? 0) - dt; if (this.wait2 <= 0) this.mv2 = 1; }
+    const v = this.mv2 ? clamp(d / 16, .75, 2.3) : 0, q = 1 - Math.pow(.86, k); this.vx += ((d ? dx / d * v : 0) - this.vx) * q; this.vz += ((d ? dz / d * v * .85 : 0) - this.vz) * q;
+    const sp = Math.hypot(this.vx, this.vz); if (sp > .12) { this.x = clamp(this.x + this.vx * k, lo - 6, hi + 6); this.z = clamp(this.z + this.vz * k, ZMIN, ZMAX); }
+    this.anT = (this.anT || 0) - dt; const an = sp > (this.anim === 'run' ? 1.15 : 1.5) ? 'run' : sp > (this.anim === 'walk' ? .2 : .35) ? 'walk' : 'idle'; if (an !== this.anim && (this.anT <= 0 || !/run|walk|idle/.test(this.anim))) { this.set(an); this.anT = 180; }
+    const f = sp > .9 && Math.abs(this.vx) > .6 ? sgn(this.vx) : sgn(e.x - this.x); this.fcT = (this.fcT || 0) - dt; if (f && f !== this.face && this.fcT <= 0) { this.face = f; this.fcT = 260; }
   }
 }
 // ───────── NPC 개별 행동 ─────────
