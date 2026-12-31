@@ -46,23 +46,29 @@ function resize() {
   view.dirty = true; layoutTouch();
 }
 // ───────── 이미지 ─────────
-const IMG = {}, loading = {};
+const IMG = {}, loading = {}; let GEN = 0;
 function img(p) {
-  if (IMG[p]) return Promise.resolve(IMG[p]);
+  if (IMG[p] && !IMG[p].bad) { IMG[p].gen = GEN; return Promise.resolve(IMG[p]); }
   return loading[p] || (loading[p] = new Promise(r => {
     const i = new Image(); let n = 0;
-    i.onload = () => { IMG[p] = i; delete loading[p]; r(i); };
+    i.onload = () => { i.gen = GEN; i.p = p; IMG[p] = i; delete loading[p]; r(i); };
     const url = 'assets/' + p + '?v=' + (FILEVER[p] || 0);
     const spare = Object.values(FONTDATA).find(f => f.img === p); // 글자 그림을 못 받으면 예비본
-    i.onerror = () => { if (n++ < 3) setTimeout(() => { i.src = url + '&r=' + n; }, 400 * n); else if (spare && n < 5) i.src = spare.src; else { delete loading[p]; r(null); } };
+    i.onerror = () => { if (n++ < 3) setTimeout(() => { i.src = url + '&r=' + n; }, 400 * n); else if (spare && n < 5) i.src = spare.src; else { delete loading[p]; const [c] = mk(16, 16); c.bad = 1; r(IMG[p] ||= c); } };
     i.src = url;
   }));
 }
 const need = a => Promise.all(a.map(img));
+// 지나온 곳의 그림은 비운다. 휴대폰은 메모리가 모자라면 게임을 통째로 닫아 버린다
+function sweep() {
+  GEN++; for (const [k, c] of variants) if (!c.keep) { c.width = c.height = 0; variants.delete(k); }
+  const L = []; let sum = 0; for (const p in IMG) { const i = IMG[p]; if (!/^(mon|char|face|bg)\//.test(p) || /tiles|\/w_/.test(p)) continue; const b = i.width * i.height * 4; sum += b; if (GEN - (i.gen || 0) > 3) L.push([i.gen || 0, b, p]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, b, p] of L) { if (sum < 7e7) break; sum -= b; delete IMG[p]; }
+}
 const variants = new Map();
 function tinted(im, col) { // 단색 실루엣(피격 플래시 등)
   const key = im.src + col; let c = variants.get(key); if (c) return c;
-  const [cv, g] = mk(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, im.width, im.height); variants.set(key, cv); return cv;
+  const [cv, g] = mk(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, im.width, im.height); cv.keep = im.width * im.height < 3e5 && /font/.test(im.p || ''); variants.set(key, cv); return cv;
 }
 // ───────── 글자 (비트맵 글꼴 이미지) ─────────
 const FM = {}; for (const s in FONTDATA) { const f = FONTDATA[s], m = new Map(); [...f.chars].forEach((c, i) => m.set(c, i)); FM[s] = { f, m }; }

@@ -96,7 +96,7 @@ Object.assign(SCN, {
 });
 const PIL = { props: [['pillar', 90, 164], ['pillar', 200, 206], ['pillar', 300, 162], ['pillar', 400, 208], ['rockc', 250, 224], ['rockc', 150, 150]] };
 async function setScene(id, o = {}) {
-  const s = SCN[id]; const files = ['bg/tiles.png']; if (s.far) files.push('bg/' + s.far + '.png'); if (s.wall) files.push('bg/' + s.wall + '.png');
+  sweep(); const s = SCN[id]; const files = ['bg/tiles.png']; if (s.far) files.push('bg/' + s.far + '.png'); if (s.wall) files.push('bg/' + s.wall + '.png');
   const props = [...s.props.filter(p => !(o.hide || []).includes(p[0])).filter(p => p[0] === 'sign' || !(o.clear || []).some(x => x && Math.abs(x - p[1]) < 34)), ...(o.props || [])]; for (const p of props) files.push('bg/p_' + p[0] + '.png'); await need(files);
   const T = IMG['bg/tiles.png'], w = s.w, [c, g] = mk(w, 176); let seed = id.length * 7 + 3; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let j = 0; j < 11; j++) for (let i = 0; i < w / 16; i++) {

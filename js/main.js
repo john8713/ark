@@ -9,9 +9,15 @@ async function startGame() {
         endTalk(); if (G.fade < 1) await fade(1, 350); }
     }
     if (H.spin) { H.ch = CHAPTERS.length - 1; H.sc = 0; saveGame(); return toTitle(); } H.ch = MAINN - 1; H.sc = CHAPTERS[H.ch].scenes.length - 1; H.done = MAINN; BT = null; saveGame(); await ending();
-  } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); toTitle(); } }
+  } catch (e) { if (!(e instanceof Abort)) { console.error(e); window.__err = (window.__err || '') + (e.stack || e); if (id === RUN) rescue(); } }
 }
-async function ending() { G.fade = 1; G.scene = null; G.actors = []; G.player = null; G.roam = null; G.wild = null; if (!H.end) { H.end = 1; saveGame(); AU.play('home'); await wait(900); await caption('아크 레이든\n기억되지 않는 이름', 4200); await caption('원작 소설 ‘기억되지 않는 이름’', 3000); await caption('끝', 3600); await caption('스핀오프 ‘용을 쫓는 아이’가 열렸습니다.\n타이틀에서 시작할 수 있습니다.', 3600); await caption('이어하기를 고르면\n서쪽 집에서 자유롭게 돌아다닐 수 있습니다.', 3600); } toTitle(); }
+// 뜻밖의 문제가 생기면 타이틀로 내보내지 않고 방금 저장된 자리에서 다시 잇는다
+let RSC = []; function rescue() {
+  const n = performance.now(), k = H.spin ? 'ark.p' + (H.slot || 1) : 'ark.save'; RSC = RSC.filter(t => n - t < 60000); RSC.push(n); if (RSC.length > 3 || !slotInfo(k)) return toTitle();
+  loadGame(k); if (RSC.length > 1) PEND = null; startGame(); setTimeout(() => toast('방금 있던 자리에서 다시 시작합니다', 'y'), 1200);
+}
+const liveMark = v => { try { v ? sessionStorage.setItem('ark.live', v) : sessionStorage.removeItem('ark.live'); } catch (e) { } };
+async function ending() { G.fade = 1; G.scene = null; G.actors = []; G.player = null; G.roam = null; G.wild = null; if (!H.end) { H.end = 1; opt.spn = 0; saveGame(); AU.play('home'); await wait(900); await caption('아크 레이든\n기억되지 않는 이름', 4200); await caption('원작 소설 ‘기억되지 않는 이름’', 3000); await caption('끝', 3600); await caption('이어하기를 고르면\n서쪽 집에서 자유롭게 돌아다닐 수 있습니다.', 3600); } toTitle(); }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 function update(dt) {
   G.t += dt; autoSave(dt); pollPad(); if (G.mode === 'title') { titleTick(dt); return; }
@@ -33,9 +39,9 @@ function render(dt) {
 function drawCard(dt) { const c = G.card; c.t += dt; const g = U; g.save(); g.translate(view.gx, view.gy); if (c.t > 200) { spr(g, 'ui/emblem.png', 40, 0); if (c.part) { text(g, c.part[0], 160, 60, 'g', 11, 1); text(g, c.part[1], 160, 76, 'w', 11, 1); } text(g, c.no, 160, 104, 'd', 11, 1); text(g, c.title, 160, 122, 'y', 11, 1); if (c.t > 500) spr(g, 'ui/rule.png', 100, 142); } g.restore(); }
 function loop(t) { requestAnimationFrame(loop); let dt = Math.min(100, t - last); last = t; acc += dt * (window.__fast || 1); let n = 0; while (acc >= STEP && n < 5 * (window.__fast || 1)) { update(STEP); acc -= STEP; n++; } if (acc > STEP * 5) acc = 0; render(dt); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); document.addEventListener('visibilitychange', () => { if (AU.ctx) document.hidden ? AU.ctx.suspend() : AU.ctx.resume(); if (document.hidden && G.mode === 'game' && G.controls && !window.__fast) openMenu(); });
-for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (G.mode === 'game' && (e === 'pagehide' || document.hidden)) saveGame(); }, true);
+for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (G.mode === 'game' && (e === 'pagehide' || document.hidden)) saveGame(); if (e === 'pagehide') liveMark(0); }, true);
 (async () => {
   resize(); const ui = Object.keys(UIDATA.ui).map(n => 'ui/' + n + '.png'); await need([...ui, FONTDATA[11].img, FONTDATA[9].img, 'bg/far_night.png']); need(['spark', 'dust', 'shadow', 'light', 'aura', 'slash_wood_11', 'slash_wood_16', 'slash_steel_16', 'slash_steel_20', 'slash_steel_23', 'slash_ice_23', 'slash_ice_16', 'slash_dark_16'].map(n => 'fx/' + n + '.png')); need(Object.keys(WEAPS()).map(n => `char/w_${n}.png`));
-  need(['ark8', 'ark13', 'ark13s', 'ark13o', 'ark13v', 'ark14', 'ark15', 'ark16', 'ark18', 'ark20'].map(sheet)); await syncSaves(); loadGame(newest()); toTitle(); view.dirty = true; requestAnimationFrame(t => { last = t; loop(t); });
+  need(['ark8', 'ark13', 'ark13s', 'ark13o', 'ark13v', 'ark14', 'ark15', 'ark16', 'ark18', 'ark20'].map(sheet)); await syncSaves(); loadGame(newest()); let lv = null; try { lv = sessionStorage.getItem('ark.live'); } catch (e) { } toTitle(); if (lv && slotInfo(lv)) { liveMark(0); loadGame(lv); startGame(); } view.dirty = true; requestAnimationFrame(t => { last = t; loop(t); });
 })();
 function WEAPS() { const o = {}; for (const n of ['wood', 'iron', 'black', 'two', 'azure', 'rapier', 'dual', 'dagger', 'club', 'spear', 'gspear', 'gsword', 'axe', 'curved', 'flame', 'stein', 'zen', 'levian', 'crack', 'stick']) o[n] = 1; return o; }

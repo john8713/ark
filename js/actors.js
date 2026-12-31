@@ -389,7 +389,12 @@ const BR = {
 // 지도 위의 지점: 문, 게시판, 떨어진 물건
 class Spot extends Actor {
   constructor(o) { super('spot', o.x, o.z, { ...o, noShadow: o.kind !== 'item', sw: 14 }); this.spot = 1; }
-  set() { } tick(dt) { this.at += dt; }
+  set() { } tick(dt) { if (!this.clr) { this.clr = 1; if (this.kind === 'item') this.show(); } this.at += dt; }
+  // 줍는 물건은 나무나 상자 같은 것 뒤에 가려지지 않게 자리를 옮긴다
+  show() {
+    const hid = (x, z) => (G.props || []).some(p => { const d = p.d || {}, w = d.w || 16, top = p.z - (d.ay ?? d.h ?? 16); return p.z > z - 3 && Math.abs(p.x - x) < w / 2 + 6 && top < z - 3; }), sol = (x, z) => (G.props || []).some(p => p.d?.sol && Math.abs(p.x - x) < p.d.sol + 9 && Math.abs(p.z - z) < 9);
+    if (!hid(this.x, this.z)) return; const W = G.scene.w; let b = null, bd = 1e9; for (let dx = -96; dx <= 96; dx += 8) for (let z = 154; z <= 216; z += 6) { const x = this.x + dx, d = Math.abs(dx) + Math.abs(z - this.z); if (d < bd && x > 20 && x < W - 20 && !hid(x, z) && !sol(x, z)) { b = [x, z]; bd = d; } } if (b) [this.x, this.z] = b;
+  }
   // 3초에 한 번, 모서리에서 작은 빛 하나가 잠깐 켜졌다 사라진다
   glint(g, x, y) { const t = (G.t + this.x * 37) % 3000; if (t > 480) return; const r = t < 110 || t > 370 ? 0 : t < 190 || t > 290 ? 1 : 2; g.globalAlpha = .75; g.fillStyle = '#fce4c8'; if (r) { g.globalAlpha = .4; g.fillRect(x - r, y, r * 2 + 1, 1); g.fillRect(x, y - r, 1, r * 2 + 1); g.globalAlpha = .85; } g.fillRect(x, y, 1, 1); g.globalAlpha = 1; }
   draw(g, cx) { const X = Math.round(this.x) - cx - 8, Y = Math.round(this.z); if (this.ic) { if (this.kind === 'item') { icon(g, this.ic, X, Y - 15); this.glint(g, X + 12, Y - 11); } else icon(g, this.ic, X, Y - 34 + (Math.sin(G.t / 260) * 1.6 | 0)); } if (this.mark && this.mark !== 'dots') icon(g, this.mark, X, Y - 52 + (Math.sin(G.t / 200) * 1.4 | 0)); }

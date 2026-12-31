@@ -36,7 +36,7 @@ const ro = s => { const c = s.charCodeAt(s.length - 1) - 0xac00, b = c >= 0 ? c 
 const iga = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return s + (c >= 0 && c % 28 ? '이' : '가'); };
 const hashS = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 2147483647; return h || 1; }, rng = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 // 장이 나아갈수록 마물도 강해진다
-const era = () => { const f = ((REC[H.ch] || 1) - 6) / 16; if (H.spin) return { hp: Math.max(.45, .95 + f * 2.8), atk: Math.max(.5, 1.1 + f * 1.95), xp: Math.max(.35, .6 + f * 1.5) }; return { hp: Math.max(.45, 1.1 + f * 3.6), atk: Math.max(.5, 1.12 + f * 2), xp: Math.max(.35, .6 + f * 1.5) }; };
+const era = (L = recLv()) => { if (H.spin && L >= 34) { const q = (L - 34) / 66; return { hp: 7.4 * (1 + q * 1.05), atk: 5.9 * (1 + q * 1.4), xp: 3.2 * (1 + q * 4.2) }; } const f = (L - 6) / 16; if (H.spin) return { hp: Math.max(.45, .95 + f * 2.8), atk: Math.max(.5, 1.1 + f * 1.95), xp: Math.max(.35, .6 + f * 1.5) }; return { hp: Math.max(.45, 1.1 + f * 3.6), atk: Math.max(.5, 1.12 + f * 2), xp: Math.max(.35, .6 + f * 1.5) }; };
 // ── 지역: 마물과 수, 두목, 채집물, 보물상자
 const FIELD = {
   road: { n: '왕도 남쪽 큰길', s: 'road', mu: 'field', mons: [['hog', 3], ['goblin', 4], ['gobow', 1], ['bandit', 2], ['archer', 1], ['cutter', 1]], beast: ['bandit2', '큰길의 산적 두목', 1240, { hp: 1100, atk: 20, xp: 90, poise: 120 }, 'coin'], get: ['herb', 'herb', 'mush'], chest: [560, 1430], camp: 330, shop: 210 },
@@ -69,7 +69,7 @@ function fieldMap(o, id, L) {
   if (far) props.push(['sign', far, 150]);
   const cast0 = L.cast, spots0 = L.spots;
   return {
-    scene: F.s, name: F.n, hero: L.hero || [48, 190, 1], from, music: F.mu, obj: L.obj, opt: { ...(L.opt || {}), clear: [84, far], props: [...props, ...(L.opt?.props || [])] }, wild: { key, mons: F.mons, beast: F.beast, get: F.get, chest: F.chest, safe, lamp: F.lamp, core: L.core, allies: L.allies }, load: L.load || [],
+    scene: F.s, name: F.n, hero: L.hero || [48, 190, 1], from, music: F.mu, obj: L.obj, opt: { ...(L.opt || {}), clear: [84, far], props: [...props, ...(L.opt?.props || [])] }, realm: F.realm, wild: { key, lv: F.lv, mons: F.mons, beast: F.beast, get: F.get, chest: F.chest, safe, lamp: F.lamp, core: L.core, allies: L.allies }, load: L.load || [],
     cast: () => [...(shp ? [['peddler', 'merchant', shp, 160, { brain: BR.look(3000) }]] : []), ...(cast0 ? cast0() : [])], npc: { ...(shp ? { peddler: { label: '떠돌이 상인에게 말을 건다', f: shop } } : {}), ...(L.npc || {}) },
     spots: () => [...ex.filter(e => !e.lock).map(e => ({ ...e, label: e.label || ro(nm(e.to)) + ' 갑니다' })), ...(camp ? [{ id: 'camp', x: camp - 6, z: 164, kind: 'see', label: '모닥불 옆에서 쉰다', f: rest }] : []), { id: 'signp', x: 84, z: 158, kind: 'see', label: '이정표를 본다', f: signpost }, ...(far ? [{ id: 'signq', x: far, z: 158, kind: 'see', label: '이정표를 본다', f: signpost }] : []), ...(spots0 ? spots0() : [])]
   };
@@ -96,7 +96,7 @@ function wildify(o) {
 }
 // ── 들판에서 쉬기, 이정표, 상인
 const rest = async () => { await fade(1, 350); const p = G.player, D = derive(); p.hp = D.hp; p.mp = D.mp; p.sp = D.sp; wildFill(); AU.fx('heal'); await wait(500); await fade(0, 450); toast('푹 쉬어 기운을 되찾았습니다', 'n'); saveGame(); };
-async function signpost() { const o = G.roam, sn = G.rs.seen, l = Object.keys(o.maps).filter(k => sn[k] && k !== G.rl && (o.maps[k].wild || k === o.start || o.maps[k].town)).slice(0, 6); if (!l.length) return talk(['이정표에 근처 지명이 적혀 있다.\n가 본 곳이라면 여기서 바로 길을 잡을 수 있다.']); const c = await chooseOne('어디로 갈까요?', [...l.map(k => o.maps[k].name), '그만둔다']); if (c < l.length) G.roamGo(l[c]); }
+async function signpost() { const o = G.roam, sn = G.rs.seen, l = Object.keys(o.maps).filter(k => sn[k] && k !== G.rl && (o.maps[k].realm || '') === (o.maps[G.rl].realm || '') && (o.maps[k].wild || k === o.start || o.maps[k].town)).slice(0, 6); if (!l.length) return talk(['이정표에 근처 지명이 적혀 있다.\n가 본 곳이라면 여기서 바로 길을 잡을 수 있다.']); const c = await chooseOne('어디로 갈까요?', [...l.map(k => o.maps[k].name), '그만둔다']); if (c < l.length) G.roamGo(l[c]); }
 async function shop() {
   for (; ;) {
     const M = H.mat || {}, v = Math.round(Object.keys(M).reduce((a, k) => a + M[k] * MAT[k][1], 0) * (1 + (REC[H.ch] || 1) * .05)), pr = 5 + (REC[H.ch] || 1), ch = Object.keys(CHARM).find(k => CHARM[k][4] && !H.charm?.[k]), L = [[`회복약을 산다 (은화 ${pr})`, 'pot'], ['장비를 둘러봅니다', 'gear'], v && [`모은 재료를 판다 (은화 ${v})`, 'sell'], ch && [`${CHARM[ch][0]}을 산다 (은화 ${CHARM[ch][4]})`.replace(/(각반|주머니|은화)을/, (m, a) => a + (a === '각반' ? '을' : '를')), 'charm'], ['그만둔다', 'x']].filter(Boolean);
@@ -125,16 +125,16 @@ async function wildOn(m, key) {
   G.wild = { m, W, S, w, bk, bon }; G.usedDragon = 0; G.dragonOK = 1; G.maxAtk = (REC[H.ch] || 1) > 12 ? 3 : 2; for (const s of S) wildFoe(s); if (bon) wildBoss();
   for (const [i, x] of (W.chest || []).entries()) { const k = `c_${W.key}_${i}_${H.ch}`, on = H.got?.[k], z = 150, pr = { n: on ? 'chest_o' : 'chest', x, z, d: PROPDATA[on ? 'chest_o' : 'chest'] }; G.props.push(pr); if (!on) { const s = new Spot({ id: 'chest' + i, x, z: 160, kind: 'see', label: '상자를 연다' }); s.pr = pr; s.k = k; s.i = i; s.wf = openChest; G.actors.push(s); } }
   const g = W.get || []; for (let i = 0; g.length && i < 6; i++) { let x = 0; for (let t = 0; t < 30 && !(x && !S.some(s => Math.abs(s.d[1] - x) < 26)); t++) x = rnd(170, w - 120); const k = pick(g), s = new Spot({ id: 'get' + i, x: Math.round(x), z: Math.round(rnd(152, 220)), kind: 'item', ic: MICON(k), label: { herb: '약초를 캡니다', mush: '버섯을 땁니다', ore: '광석을 캡니다' }[k] }); s.mk = k; s.wf = gather; G.actors.push(s); }
-  if (H.spin) await jobOn(W.key); for (const a of W.allies?.() || []) mates(a); if (W.lamp && G.player) G.player.lamp = W.lamp;
+  if (H.spin) await jobOn(W.key); for (const a of W.allies?.() || []) { const q = G.rs?.at; if (q) { a[2] = clamp(q[0] + (q[0] > w / 2 ? 26 : -26), 14, w - 14); a[3] = clamp(q[1] + 10, 154, 216); } mates(a); } if (W.lamp && G.player) G.player.lamp = W.lamp;
 }
-const gather = async a => { a.gone = 1; AU.fx(a.mk === 'ore' ? 'hammer' : 'paper'); addMat(a.mk, a.mk === 'ore' ? 1 : 1 + (Math.random() < .35)); }, openChest = async a => { a.gone = 1; (H.got ||= {})[a.k] = 1; a.pr.n = 'chest_o'; a.pr.d = PROPDATA.chest_o; AU.fx('door'); AU.ui('got'); const R = rng(hashS(a.k)), L = REC[H.ch] || 1; R(); silver(8 + L + (R() * 10 | 0)); if (a.i) addMat(pick(['mcore', 'ore', 'part']), 1 + (R() * 2 | 0)); else { H.pot++; toast('회복약 +1', 'n'); } saveGame(); };
+const gather = async a => { a.gone = 1; AU.fx(a.mk === 'ore' ? 'hammer' : 'paper'); addMat(a.mk, a.mk === 'ore' ? 1 : 1 + (Math.random() < .35)); }, openChest = async a => { a.gone = 1; (H.got ||= {})[a.k] = 1; a.pr.n = 'chest_o'; a.pr.d = PROPDATA.chest_o; AU.fx('door'); AU.ui('got'); const R = rng(hashS(a.k)), L = REC[H.ch] || 1; R(); silver(8 + (recLv() || L) + (R() * 10 | 0)); if (a.i) addMat(pick(['mcore', 'ore', 'part']), 1 + (R() * 2 | 0)); else { H.pot++; toast('회복약 +1', 'n'); } saveGame(); };
 function wildBind(O) { if (G.wild) G.wild.O = O; for (const a of G.actors) if (a.wf) bindTalk(a, a.wf, O); }
 // 쉬고 나면 마물도 돌아온다
 function wildFill() { const w = G.wild; if (!w) return; for (const s of w.S) if (!s.boss) { if (s.f && !s.f.dead) { s.f.hot = 0; s.f.hp = s.f.mhp; } else wildFoe(s); } }
 function wildDie(f) {
-  const s = f.slot, w = G.wild; s.t = G.t; if (f.k === 'bandit' || f.k === 'bandit2') silver(3 + (Math.random() * 4 | 0) + ((REC[H.ch] || 1) / 4 | 0)); else if (f.drop && Math.random() < (f.hp0 || f.mhp > 900 ? 1 : .5)) addMat(f.drop);
+  const s = f.slot, w = G.wild; s.t = G.t; if (f.k === 'bandit' || f.k === 'bandit2') silver(3 + (Math.random() * 4 | 0) + (recLv() / 4 | 0)); else if (f.drop && Math.random() < (f.hp0 || f.mhp > 900 ? 1 : .5)) addMat(f.drop);
   if (w?.W.core) { const v = w.W.core(f); if (v) { const c = G.count = ['개체값', String(v)]; AU.fx('beep'); setTimeout(() => { if (G.count === c) G.count = null; }, 1700); if (v > (H.core | 0)) H.core = v; } }
-  if (s.boss) { spBeast(w); G.boss = null; (H.got ||= {})[w.bk] = 1; shake(2, 260); AU.play(w.m.music); addMat('mcore', 2); silver(20 + (REC[H.ch] || 1) * 2); addCharm(w.W.beast[4]); saveGame(); }
+  if (s.boss) { spBeast(w); G.boss = null; (H.got ||= {})[w.bk] = 1; shake(2, 260); AU.play(w.m.music); addMat('mcore', 2); silver(20 + recLv() * 2); addCharm(w.W.beast[4]); saveGame(); }
 }
 const rouse = f => { if (f.hot || f.dead) return; f.hot = 1; f.po = 0; f.cdT = rnd(260, 720); addFx('icon', f.x, f.z, (f.mon ? Math.min(MONDATA[f.spr].h, 60) : 34) + 6, { n: 'bang', life: 520 }); if (f.snd) AU.fx(f.snd); if (f.boss) { G.boss = f; f.lag = 1; G.bossName = f.bn; AU.play('boss'); } for (const e of G.actors) if (e.wild && !e.hot && !e.boss && !f.boss && e.k === f.k && Math.abs(e.x - f.x) < 64) rouse(e); };
 // 아직 싸움이 시작되지 않은 마물은 제 자리 근처를 어슬렁거린다
