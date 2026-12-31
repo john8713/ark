@@ -99,7 +99,7 @@ function drawGear(g, m) {
 }
 // 상점: 왼쪽에 종류, 오른쪽에 물건
 const shk = () => [...GKW.filter(k => H.spin || k !== 'staff'), ...GKA.flatMap(k => k === 'armor' ? ['armor', 'robe'] : [k]), 'sell'];
-const shopList = k => k === 'sell' ? Object.keys(GEAR).filter(i => (G_().own[i] | 0) > wornN(i)) : Object.keys(GEAR).filter(i => GEAR[i].k === k && !GEAR[i].drop && GEAR[i].t <= gearTier());
+const shopList = k => k !== 'sell' && FARSHOP() ? FARSHOP().filter(i => GEAR[i].k === k) : k === 'sell' ? Object.keys(GEAR).filter(i => (G_().own[i] | 0) > wornN(i)) : Object.keys(GEAR).filter(i => GEAR[i].k === k && !GEAR[i].drop && GEAR[i].t <= gearTier());
 async function gearShop() { MENU.on = 1; Object.assign(MENU, { shop: 1, sk: 0, gc: 0, i: 0, ask: 0, act: 0, pickd: -1 }); AU.ui('open'); flush(); img('ui/icons.png'); await until(() => !MENU.on); MENU.shop = 0; }
 function shopClose() { MENU.on = 0; MENU.shop = 0; AU.ui('no'); flush(); saveGame(); }
 function shopTick(m) {

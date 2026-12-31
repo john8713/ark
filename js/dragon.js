@@ -1,7 +1,7 @@
 'use strict';
 // ───────── 드래곤: 사람이 이길 수 있게 만들어진 상대가 아니다 ─────────
 // 비늘은 마법을 흘려 보내고, 마법공학의 탄환도 잘 듣지 않는다. 레벨 100에 이르러야 비로소 비늘을 온전히 가를 수 있다. 그 전에는 무엇을 써도 거의 튕겨 나간다
-const DRLV = 100, dragScale = () => (isMage() ? .3 : isEng() ? 1.6 : .72) * (H.lv >= DRLV ? 1 : Math.max(.03, clamp((H.lv - 20) / (DRLV - 20), 0, 1) ** 2.4)), dragBite = () => (isMage() || isEng() ? .84 : 1) * (H.lv >= DRLV ? 1 : 1 + (DRLV - H.lv) / 55);
+const DRLV = 100, dragScale = () => (isMage() ? .3 : isEng() ? 1.6 / degPow() : .57 / degPow()) * (H.lv >= DRLV ? 1 : Math.max(.03, clamp((H.lv - 20) / (DRLV - 20), 0, 1) ** 2.4)), dragBite = () => (isMage() || isEng() ? .84 : 1) * (H.lv >= DRLV ? 1 : 1 + (DRLV - H.lv) / 55);
 for (const [k, hp, atk] of [['green', 160000, 325], ['sand', 172000, 335], ['ice', 185000, 345], ['black', 235000, 375]]) Object.assign(NEST[k], { hp, atk, full: 1 });
 {
   const B0 = Foe.prototype.hurtBy;

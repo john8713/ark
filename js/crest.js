@@ -4,12 +4,12 @@ const CAS = (s, e) => ['cassian', s, e], GAR = (s, e) => ['gareth', s, e], IVE =
 GEAR.zs = { k: 'armor', n: '실버크레스트의 제복', t: 4, price: 2600, drop: 2, def: 20, hp: 80, crit: 4, aspd: .04, ic: 'ar4' };
 const crestOk = () => { const S = H.sp; return S.major === 'arms' && !S.sc_ && !S.scl && S.rk >= 4 && H.lv >= 35 && (S.scw || 0) <= (S.jd || 0); };
 const crestP = () => .05 + Math.min(.05, (H.sp.sct || 0) * .025);
-const lvK = () => 1.3 * Math.max(1, 1 + (H.lv - 35) / 65 * 3.4), lvA = () => 1.2 * Math.max(1, 1 + (H.lv - 35) / 65 * 1.6);
+const lvK = () => 1.3 * degPow() * Math.max(1, 1 + (H.lv - 35) / 65 * 3.4), lvA = () => 1.2 * Math.max(1, 1 + (H.lv - 35) / 65 * 1.6);
 { // 의뢰를 마칠 때마다 낮은 확률로 선발관이 찾아온다
   const G0 = guildBoard; guildBoard = async () => {
     const jd = H.sp.jd || 0; await G0(); if ((H.sp.jd || 0) <= jd || !crestOk() || Math.random() >= crestP()) return; const S = H.sp; await wait(500);
     const p = G.player; await load_('cassian'); act('cs', 'cassian', clamp(p.x + 150, 40, G.scene.w - 20), p.z, { face: -1 }); await move('cs', p.x + 34, p.z, 1.2); p.face = 1;
-    await talk([CAS('테오 하르벨. 맞나?'), me('네. 누구세요?'), CAS('카시안 로벨. 로얄 실버크레스트의 선발관이다. 보통은 스카우터라고 부르지.'), me('실버크레스트요?!', 'shock'), CAS('최근에 끝낸 의뢰를 전부 읽어 봤다. 강해서가 아니야. 물러날 때와 버틸 때를 알더군.'), async () => { AU.fx('paper'); await wait(400); }, '검은 봉투였다. 한가운데에 은빛 밀랍이 찍혀 있었다.', CAS('예비입단 선발평가다. 응시할 기회는 많지 않아. 붙는 사람은 더 적고.', 'smile')]);
+    await talk([CAS('\ue000 하르벨. 맞나?'), me('네. 누구세요?'), CAS('카시안 로벨. 로얄 실버크레스트의 선발관이다. 보통은 스카우터라고 부르지.'), me('실버크레스트요?!', 'shock'), CAS('최근에 끝낸 의뢰를 전부 읽어 봤다. 강해서가 아니야. 물러날 때와 버틸 때를 알더군.'), async () => { AU.fx('paper'); await wait(400); }, '검은 봉투였다. 한가운데에 은빛 밀랍이 찍혀 있었다.', CAS('예비입단 선발평가다. 응시할 기회는 많지 않아. 붙는 사람은 더 적고.', 'smile')]);
     S.scl = 1; toast('검은 봉투', 'y'); toast('왕도에서 실버크레스트로 갈 수 있습니다', 'n'); AU.ui('level'); A('cs').goto = [G.scene.w + 30, p.z, 1.3]; saveGame();
   };
 }

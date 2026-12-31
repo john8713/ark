@@ -14,7 +14,7 @@ function load(k) { let s = null; try { s = localStorage.getItem(k); } catch (e) 
 function store(k, v) { const s = JSON.stringify(v); KV.mem[k] = s; delete KV.sum[k]; try { localStorage.setItem(k, s); KV.ls = true; } catch (e) { KV.ls = false; try { localStorage.removeItem(k); } catch (_) { } } try { KV.db?.transaction('kv', 'readwrite').objectStore('kv').put(s, k); } catch (e) { KV.db = null; } }
 const SAVES = ['ark.save', 'ark.s1', 'ark.s2', 'ark.s3', 'ark.p1', 'ark.p2', 'ark.p3'];
 // 저장 칸에 보여 줄 요약. 화면을 그릴 때마다 전체 기록을 풀지 않도록 기억해 둔다
-function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.spin ? -1 : s.h.best || 0, done: s.h.done, spin: s.h.spin, rk: s.h.sp?.rk, wk: s.h.gear?.on?.w } : null; } return KV.sum[k]; }
+function slotInfo(k) { if (!(k in KV.sum)) { const s = load(k); KV.sum[k] = s?.h ? { d: s.d || 0, ch: s.h.ch, lv: s.h.lv, best: s.h.spin ? -1 : s.h.best || 0, done: s.h.done, spin: s.h.spin, rk: s.h.sp?.rk, nm: s.h.sp?.nm, wk: s.h.gear?.on?.w } : null; } return KV.sum[k]; }
 const newest = () => SAVES.filter(slotInfo).sort((a, b) => slotInfo(b).d - slotInfo(a).d)[0];
 const saveBlocked = () => !KV.ls && !KV.db;
 const opt = Object.assign({ fill: 0, bgm: 7, sfx: 8, shake: 1, vib: 1, spd: 1 }, load('ark.opt') || {});
@@ -68,21 +68,23 @@ function sweep() {
 const variants = new Map();
 function tinted(im, col) { // 단색 실루엣(피격 플래시 등)
   const key = im.src + col; let c = variants.get(key); if (c) return c;
-  const [cv, g] = mk(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, im.width, im.height); cv.keep = im.width * im.height < 3e5 && /font/.test(im.p || ''); variants.set(key, cv); return cv;
+  const [cv, g] = mk(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, im.width, im.height); cv.keep = im.width * im.height < 9e5 && /font/.test(im.p || ''); variants.set(key, cv); return cv;
 }
 // ───────── 글자 (비트맵 글꼴 이미지) ─────────
 const FM = {}; for (const s in FONTDATA) { const f = FONTDATA[s], m = new Map(); [...f.chars].forEach((c, i) => m.set(c, i)); FM[s] = { f, m }; }
 const COL = { w: '#f8f4ec', g: '#e4ac3c', y: '#f8dc74', d: '#9490a8', r: '#e88860', b: '#78bce4', k: '#120e1c', n: '#a8b860', br: '#5a3a30' };
-function textW(s, sz = 11) { const { f, m } = FM[sz]; let w = 0; for (const c of s) { const i = m.get(c); w += i === undefined ? 6 : f.adv[i]; } return w; }
+// 스핀오프 주인공의 이름. 받침이 있으면 뒤에 붙은 조사도 바꾼다
+const JOSA = { 는: '은', 가: '이', 를: '을', 와: '과', 야: '아', 냐: '이냐', 라: '이라', 랑: '이랑', 다: '이다' }, nmT = s => { s = String(s); if (!s.includes('\ue000')) return s; const n = H?.sp?.nm || '테오', c = n.charCodeAt(n.length - 1), b = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28; return s.replace(/\ue000([는가를와야냐라랑다](?![가-힣]))?/g, (_, j) => n + (j ? b ? JOSA[j] : j : '')); };
+function textW(s, sz = 11) { s = nmT(s); const { f, m } = FM[sz]; let w = 0; for (const c of s) { const i = m.get(c); w += i === undefined ? 6 : f.adv[i]; } return w; }
 function text(g, s, x, y, col = 'w', sz = 11, al = 0, sh = 1) {
-  const { f, m } = FM[sz], im = IMG[f.img]; if (!im) return; s = String(s);
+  const { f, m } = FM[sz], im = IMG[f.img]; if (!im) return; s = nmT(s);
   if (al) x -= al === 1 ? textW(s, sz) >> 1 : textW(s, sz); x = Math.round(x); y = Math.round(y);
   const run = (c0, dx, dy) => { const t = tinted(im, c0); let q = x + dx; for (const c of s) { const i = m.get(c); if (i === undefined) { q += 6; continue; } g.drawImage(t, (i % f.cols) * f.w, (i / f.cols | 0) * f.h, f.w, f.h, q, y + dy, f.w, f.h); q += f.adv[i]; } };
   if (sh) { run(COL.k, 1, 1); run(COL.k, 0, 1); } run(COL[col] || col, 0, 0);
 }
-const fit = (s, w, sz = 11) => { s = String(s); if (textW(s, sz) <= w) return s; while (s && textW(s + '…', sz) > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+const fit = (s, w, sz = 11) => { s = nmT(s); if (textW(s, sz) <= w) return s; while (s && textW(s + '…', sz) > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
 function wrap(s, w, sz = 11) {
-  const out = []; for (const para of s.split('\n')) {
+  const out = []; for (const para of nmT(s).split('\n')) {
     let l = ''; for (const word of para.split(/(?<= )/)) {
       if (textW((l + word).trimEnd(), sz) <= w) { l += word; continue; }
       if (l.trim()) out.push(l.trimEnd()); l = '';

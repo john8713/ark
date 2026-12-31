@@ -3,7 +3,7 @@
 const MENU = { on: 0, tab: 0, i: 0 };
 // 누른 자리에 있는 것을 고른다. 창 밖을 누르면 false
 function tapZones() { let miss = 0; for (const [x, y] of inp.taps.splice(0)) { const z = zoneAt(x, y); if (z) z.f(x, y); else if (x < -6 || x > 326 || y < -6 || y > 246) miss = 1; } const u = inp.ui; if (u && !u.used) { const z = zoneAt(u.x0 - view.gx, u.y0 - view.gy); if (z?.drag) { u.slide = 1; z.f(u.x - view.gx, u.y - view.gy, 1); } } return !miss; }
-const tabN = t => t === 1 && H.spin ? '기술' : TABS[t], heroN = () => H.spin ? '테오 하르벨' : '아크 레이든';
+const tabN = t => t === 1 && H.spin ? '기술' : TABS[t], heroN = () => H.spin ? '\ue000 하르벨' : '아크 레이든';
 const TABS = ['상태', '숙련도', '퀘스트', '소지품', '조작', '저장', '설정', '장비'], TORD = [0, 7, 3, 1, 2, 4, 5, 6];
 function openMenu(tab) { if (MENU.on || G.mode !== 'game' || G.dmenu || G.choice) return; MENU.on = 1; if (tab !== undefined) MENU.tab = tab; MENU.i = 0; MENU.sv = 0; MENU.pad = 0; MENU.gc = 0; MENU.shop = 0; AU.ui('open'); flush(); }
 function closeMenu() { MENU.on = 0; AU.ui('no'); flush(); store('ark.opt', opt); }
@@ -83,8 +83,8 @@ function drawMenu() {
   g.restore();
 }
 // ── 타이틀
-const TT = { i: 0, t: 0, conf: 0 };
-function toTitle() { RUN++; liveMark(0); BT = null; RE = null; G.veil = 0; G.controls = false; G.skip = false; endTalk(); G.card = G.caption = G.choice = G.dmenu = G.gauge = G.count = null; G.roam = null; G.bridge = 0; G.timer = null; G.boss = null; G.obj = G.hint = null; G.bounds = null; G.scene = null; G.actors = []; G.player = null; G.fx = []; G.cam.zoom = 1; G.gray = 0; toasts.length = 0; G.mode = 'title'; G.fade = 1; G.fadeC = '#120e1c'; TT.t = 0; TT.i = 0; TT.sel = TT.ld = TT.conf = TT.sp = 0; TT.roll = null; AU.play('title'); flush(); G.titleFade = 1; need(['bg/far_night.png']); }
+const TT = { i: 0, t: 0, conf: 0, nm: null };
+function toTitle() { RUN++; liveMark(0); BT = null; RE = null; G.veil = 0; G.controls = false; G.skip = false; endTalk(); G.card = G.caption = G.choice = G.dmenu = G.gauge = G.count = null; G.roam = null; G.bridge = 0; G.timer = null; G.boss = null; G.obj = G.hint = null; G.bounds = null; G.scene = null; G.actors = []; G.player = null; G.fx = []; G.cam.zoom = 1; G.gray = 0; toasts.length = 0; G.mode = 'title'; G.fade = 1; G.fadeC = '#120e1c'; TT.t = 0; TT.i = 0; TT.sel = TT.ld = TT.conf = TT.sp = 0; TT.roll = null; nameOff(); AU.play('title'); flush(); G.titleFade = 1; need(['bg/far_night.png']); }
 function titleItems() { const s = newest(), r = []; if (s) r.push(['이어하기', 'cont'], ['불러오기', 'load']); r.push(['스핀오프', 'spin', cleared() ? 0 : 1]); r.push(['처음부터', 'new']); if (SAVES.some(k => slotInfo(k)?.best > 0)) r.push(['장 선택', 'sel']); return r; }
 // 알림창: 스핀오프가 잠겨 있을 때와 처음 열렸을 때
 const TNOTE = { lock: ['아직 열리지 않았습니다', '스핀오프 ‘용을 쫓는 아이’는 본편 ‘기억되지 않는 이름’을 끝까지 클리어하면 시작할 수 있습니다.', '본편을 먼저 즐겨 주세요.'], open: ['스핀오프가 열렸습니다!', '‘용을 쫓는 아이’는 이름 모를 기사가 구해 준 소년, 테오 하르벨의 이야기입니다. 무구, 마법, 마법공학 가운데 하나를 전공하고 모험가가 되어 여러 나라를 다니며 용을 쫓습니다.', '저장 칸은 본편과 따로 세 칸을 씁니다. 타이틀의 스핀오프에서 시작하세요.'] };
@@ -92,17 +92,36 @@ function noteTick() { tapZones(); if (hit('atk') || hit('ok') || hit('menu') || 
 function drawNote(g) { const [a, b, c] = TNOTE[TT.nt], L = wrap(b, 232), M = wrap(c, 232), h = 78 + (L.length + M.length) * 15, y = 120 - (h >> 1); ZN = []; g.globalAlpha = .7; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; nine(g, 'win', 28, y, 264, h); icon(g, TT.nt === 'lock' ? 'lock' : 'drag', 152, y + 8); text(g, a, 160, y + 27, 'y', 11, 1); L.forEach((s, i) => text(g, s, 160, y + 45 + i * 15, 'w', 11, 1)); M.forEach((s, i) => text(g, s, 160, y + 48 + (L.length + i) * 15, 'b', 11, 1)); btn(g, '확인', 120, y + h - 27, 80, 22, () => { TT.nk = 1; }, { on: 1 }); }
 const cleared = () => SAVES.some(k => slotInfo(k)?.done >= MAINN || slotInfo(k)?.spin);
 // ── 스핀오프: 칸을 고르고, 타고난 능력을 정한 뒤 시작한다
+// ── 이름 정하기: 보이지 않는 입력칸을 이름표 그림 위에 겹쳐 두고, 글자는 그림 글꼴로 그린다
+let NMI = null; const nmClean = s => [...s.normalize('NFC')].filter(c => /[가-힣A-Za-z0-9]/.test(c) && FM[11].m.has(c)).slice(0, 6).join('');
+function nameOn() {
+  TT.nm = ''; TT.ri = 0; TT.act = 0; if (!NMI) { const e = NMI = document.createElement('input'); Object.assign(e, { type: 'text', maxLength: 8, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); e.setAttribute('autocapitalize', 'off'); e.setAttribute('aria-label', '이름'); e.style.cssText = 'position:fixed;z-index:9;opacity:.01;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none;touch-action:auto;-webkit-user-select:text;user-select:text;transform-origin:0 0';
+    for (const n of ['keydown', 'keyup']) e.addEventListener(n, v => { v.stopPropagation(); if (n === 'keydown' && !v.isComposing) { if (v.key === 'Enter') { e.blur(); TT.act = 1; } if (v.key === 'Escape') TT.act = 2; } }); e.addEventListener('input', () => { TT.nm = e.value; }); e.addEventListener('blur', () => scrollTo(0, 0)); }
+  NMI.value = ''; document.body.appendChild(NMI); namePos(); NMI.focus();
+}
+function nameOff() { TT.nm = null; if (NMI) { NMI.blur(); NMI.remove(); } }
+function namePos() { const q = view.k / view.dpr, x = (view.gx + 80) * q, y = (view.gy + 70) * q, s = NMI.style; s.width = 160 * q + 'px'; s.height = 30 * q + 'px'; if (view.rot) { s.left = innerWidth - y + 'px'; s.top = x + 'px'; s.transform = 'rotate(90deg)'; } else { s.left = x + 'px'; s.top = y + 'px'; s.transform = 'none'; } }
+function nameTick() {
+  tapZones(); namePos(); if (!view.touch && document.hasFocus() && document.activeElement !== NMI) NMI.focus(); if (hit('left') || hit('right')) { TT.ri ^= 1; AU.ui('move'); } let g = TT.act; TT.act = 0; if (hit('atk') || hit('ok')) g = TT.ri + 1; if (hit('menu') || hit('dodge')) g = 2;
+  if (g === 1) { TT.nm = nmClean(TT.nm); AU.ui('level'); spinStart(TT.si); } else if (g === 2) { nameOff(); AU.ui('no'); }
+}
+function drawName(g) {
+  const s = nmClean(TT.nm), on = document.activeElement === NMI; nine(g, 'win', 40, 36, 240, 98); text(g, '이름을 정하세요', 160, 46, 'g', 11, 1); nine(g, on ? 'slot_on' : 'slot', 80, 70, 160, 30); text(g, s || '테오', 160, 77, s ? 'w' : 'd', 11, 1); if (on && (TT.t / 450 | 0) % 2) { g.fillStyle = '#f8dc74'; g.fillRect(162 + (textW(s || '') >> 1), 77, 1, 14); } text(g, on ? '한글이나 영어로 여섯 글자까지' : '이름 칸을 누르면 바꿀 수 있습니다', 160, 108, 'd', 9, 1);
+  btn(g, '이 이름으로 시작한다', 60, 144, 136, 28, () => { TT.act = 1; }, { on: TT.ri === 0 }); btn(g, '뒤로', 202, 144, 58, 28, () => { TT.act = 2; }, { on: TT.ri === 1 });
+}
 const PSL = ['ark.p1', 'ark.p2', 'ark.p3'];
-function spinStart(i) { H = spinHero(); H.slot = i + 1; H.st = { ...TT.roll }; TT.sp = 0; TT.roll = null; startGame(); }
+function spinStart(i) { H = spinHero(); H.slot = i + 1; H.st = { ...TT.roll }; H.sp.nm = TT.nm.trim() || '테오'; nameOff(); TT.sp = 0; TT.roll = null; startGame(); }
 function spinPick(i) { TT.si = i; if (slotInfo(PSL[i])) { TT.conf = 2; TT.ci = 0; AU.ui('ok'); } else { TT.roll = rollStat(); TT.ri = 0; AU.ui('ok'); } }
 function spinTick() {
-  if (TT.roll) { tapZones(); if (hit('left') || hit('right') || hit('up') || hit('down')) { TT.ri ^= 1; AU.ui('move'); } if (hit('menu') || hit('dodge')) { TT.roll = null; AU.ui('no'); return; } let g = TT.act; TT.act = 0; if (hit('atk') || hit('ok')) g = TT.ri + 1; if (g === 1) { AU.ui('level'); spinStart(TT.si); } else if (g === 2) { TT.roll = rollStat(); TT.ri = 1; AU.ui('up'); } else if (g === 3) { TT.roll = null; AU.ui('no'); } return; }
+  if (TT.roll && TT.nm !== null) return nameTick();
+  if (TT.roll) { tapZones(); if (hit('left') || hit('right') || hit('up') || hit('down')) { TT.ri ^= 1; AU.ui('move'); } if (hit('menu') || hit('dodge')) { TT.roll = null; AU.ui('no'); return; } let g = TT.act; TT.act = 0; if (hit('atk') || hit('ok')) g = TT.ri + 1; if (g === 1) { AU.ui('ok'); nameOn(); } else if (g === 2) { TT.roll = rollStat(); TT.ri = 1; AU.ui('up'); } else if (g === 3) { TT.roll = null; AU.ui('no'); } return; }
   tapZones(); if (hit('up')) { TT.si = (TT.si + 2) % 3; AU.ui('move'); } if (hit('down')) { TT.si = (TT.si + 1) % 3; AU.ui('move'); } if (hit('menu') || hit('dodge')) TT.act = 9; let g = TT.act; TT.act = 0; if (hit('atk') || hit('ok')) g = TT.si + 1; if (g === 9) { TT.sp = 0; AU.ui('no'); } else if (g) spinPick(g - 1);
 }
 function drawSpin(g) {
   ZN = []; g.globalAlpha = .84; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; text(g, '스핀오프 · 용을 쫓는 아이', 160, 14, 'y', 11, 1);
+  if (TT.roll && TT.nm !== null) return drawName(g);
   if (TT.roll) { nine(g, 'win', 40, 36, 240, 160); text(g, '타고난 능력', 160, 44, 'g', 11, 1); Object.keys(ST).forEach((k, i) => { const y = 66 + i * 20, v = TT.roll[k], [a, b] = SPR[k]; icon(g, k, 56, y - 2); text(g, ST[k][0], 78, y, 'w'); for (let q = 0; q < b; q++) { g.fillStyle = q < v ? v >= b - 1 ? '#f8dc74' : '#78bce4' : '#3e3654'; g.fillRect(156 + q * 8, y + 4, 6, 7); } text(g, v, 262, y, v >= b - 1 ? 'y' : 'w', 11, 2); }); btn(g, '이 아이로 시작한다', 40, 204, 118, 28, () => { TT.act = 1; }, { on: TT.ri === 0 }); btn(g, '다시 정한다', 162, 204, 72, 28, () => { TT.act = 2; }, { on: TT.ri === 1 }); btn(g, '뒤로', 238, 204, 42, 28, () => { TT.act = 3; }); return; }
-  text(g, '저장할 칸을 고르세요', 160, 32, 'd', 9, 1); PSL.forEach((k, i) => { const y = 50 + i * 48, p = slotInfo(k), z = hot(18, y - 1, 284, 47, () => { TT.si = i; TT.act = i + 1; }); nine(g, TT.si === i || z ? 'slot_on' : 'slot', 18, y, 284, 44); text(g, '칸 ' + (i + 1), 34, y + 14, TT.si === i ? 'y' : 'd'); if (!p) { text(g, '새로 시작한다', 84, y + 14, 'w'); return; } const ic = GEAR[p.wk]?.ic; if (ic) icon(g, ic, 268, y + 6); text(g, fit(`${chNo(p.ch)} ${CHAPTERS[p.ch]?.name || ''}`, 176), 84, y + 7, 'w'); text(g, when(p.d), 84, y + 24, 'd', 9); text(g, `Lv ${p.lv} · ${RKN[p.rk || 0]}급`, 286, y + 24, 'y', 9, 2); }); btn(g, '돌아가기', 110, 202, 100, 28, () => { TT.act = 9; });
+  text(g, '저장할 칸을 고르세요', 160, 32, 'd', 9, 1); PSL.forEach((k, i) => { const y = 50 + i * 48, p = slotInfo(k), z = hot(18, y - 1, 284, 47, () => { TT.si = i; TT.act = i + 1; }); nine(g, TT.si === i || z ? 'slot_on' : 'slot', 18, y, 284, 44); text(g, '칸 ' + (i + 1), 34, y + 14, TT.si === i ? 'y' : 'd'); if (!p) { text(g, '새로 시작한다', 84, y + 14, 'w'); return; } const ic = GEAR[p.wk]?.ic; if (ic) icon(g, ic, 268, y + 6); text(g, fit(`${chNo(p.ch)} ${CHAPTERS[p.ch]?.name || ''}`, 176), 84, y + 7, 'w'); text(g, `${p.nm || '테오'} · ${when(p.d)}`, 84, y + 24, 'd', 9); text(g, `Lv ${p.lv} · ${RKN[p.rk || 0]}급`, 286, y + 24, 'y', 9, 2); }); btn(g, '돌아가기', 110, 202, 100, 28, () => { TT.act = 9; });
 }
 const bestSave = () => SAVES.filter(k => slotInfo(k) && !slotInfo(k).spin).sort((a, b) => slotInfo(b).best - slotInfo(a).best || slotInfo(b).d - slotInfo(a).d)[0];
 function titleTick(dt) {
