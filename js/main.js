@@ -1,5 +1,5 @@
 'use strict';
-async function startGame() { mkReg();
+async function startGame() { mkReg(); padLoad();
   const id = ++RUN; let re = PEND && PEND.h === H && PEND.r.ch === H.ch && PEND.r.sc === H.sc ? PEND.r : null; PEND = null; RE = null; BT = null; G.mode = 'game'; G.scene = null; AU.play(null); G.fade = 1;
   try {
     POTCD = 11000; layoutTouch(); offFix(); if (H.spin) { spSync(); if (H.ch < MAINN) H.ch = MAINN; } for (; H.ch < (H.spin ? CHAPTERS.length : MAINN); H.ch++, H.sc = 0) {
