@@ -140,7 +140,7 @@ function ptrUpdate() {
   for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'sk2', 'sk3', 'item', 'menu', 'quest']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
 }
 // 창이 떠 있는 동안에는 화면 전체가 창의 것이다. 뒤에 있는 방향 패드와 버튼은 눌리지 않는다
-let FGM = null, KBD = null, ASKT = null;
+let SG = null, FGM = null, KBD = null, ASKT = null;
 const modal = () => MENU.on || G.choice || G.dmenu || G.mode === 'title' || FGM || ASKT;
 function uiMove(p) { if (!p.drag && Math.hypot(p.x - p.x0, p.y - p.y0) > 11) p.drag = 1; }
 function uiUp(p, ok) { if (inp.ui === p) inp.ui = null; if (!ok || p.dn || !modal()) return; if (!p.drag) inp.taps.push([p.x0 - view.gx, p.y0 - view.gy]); else if (!p.used && !p.slide) { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) inp.swipe = Math.abs(dy) > Math.abs(dx) ? [0, dy < 0 ? 1 : -1] : [dx < 0 ? 1 : -1, 0]; } }
