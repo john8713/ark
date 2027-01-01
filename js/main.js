@@ -1,10 +1,10 @@
 'use strict';
-async function startGame() {
+async function startGame() { mkReg();
   const id = ++RUN; let re = PEND && PEND.h === H && PEND.r.ch === H.ch && PEND.r.sc === H.sc ? PEND.r : null; PEND = null; RE = null; BT = null; G.mode = 'game'; G.scene = null; AU.play(null); G.fade = 1;
   try {
-    POTCD = H.spin ? 11000 : 8000; layoutTouch(); offFix(); if (H.spin) { spSync(); if (H.ch < MAINN) H.ch = MAINN; } for (; H.ch < (H.spin ? CHAPTERS.length : MAINN); H.ch++, H.sc = 0) {
+    POTCD = 11000; layoutTouch(); offFix(); if (H.spin) { spSync(); if (H.ch < MAINN) H.ch = MAINN; } for (; H.ch < (H.spin ? CHAPTERS.length : MAINN); H.ch++, H.sc = 0) {
       const c = CHAPTERS[H.ch]; if (H.sc === 0 && !re) { H.best = Math.max(H.best, H.ch); for (const k in H.q) if (H.q[k].s === 1 || H.q[k].s === 2) H.q[k].s = 4; const { snap, ...rest } = H; H.snap = H.snap || {}; H.snap[H.ch] = JSON.stringify(rest); saveGame(); await card(chNo(H.ch), c.name, c.part); }
-      for (; H.sc < c.scenes.length; H.sc++) { if (!re) toast(saveBlocked() ? '저장하지 못했다' : '자동 저장', 'd'); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; if (!re) { G.azLock = 0; await azGate(c.scenes[H.sc]); } G.azLock = azScene(c.scenes[H.sc]) ? 1 : 0; btStart(re); if (!re) saveGame(); re = null;
+      for (; H.sc < c.scenes.length; H.sc++) { if (!re) toast(saveBlocked() ? '저장하지 못했습니다' : '자동 저장', 'd'); G.skip = false; endTalk(); G.usedDragon = 0; G.roam = null; if (!re) { G.azLock = 0; await azGate(c.scenes[H.sc]); } G.azLock = azScene(c.scenes[H.sc]) ? 1 : 0; btStart(re); if (!re) saveGame(); re = null;
         try { await c.scenes[H.sc](); chk(id); if (RE) reEnd(); } catch (e) { if (!RE || e instanceof Abort) throw e; console.error('resume', e); hput(RE.r.h0); RE = null; H.sc--; continue; }
         endTalk(); if (G.fade < 1) await fade(1, 350); }
     }

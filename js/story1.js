@@ -4,6 +4,7 @@ async function stage(id, o = {}) {
   const run = RUN; const spr = new Set([H.body, H.wpn, ...(H.body === 'ark8' ? ['stick'] : [])]); for (const c of o.cast || []) { spr.add(c[1]); if (c[4]?.wpn) spr.add(c[4].wpn); } for (const l of o.load || []) spr.add(l);
   await Promise.all([setScene(id, o.opt || {}), load_(...spr)]); chk(run); if (o.hero) hero(o.hero[0], o.hero[1], { face: o.face || 1, ...(o.h || {}) }); for (const c of o.cast || []) act(c[0], c[1], c[2], c[3], c[4] || {}); if (o.cam !== undefined) G.cam.tx = o.cam; snapCam(); G.hud = 0; if (o.music !== undefined) AU.play(o.music); for (const k of o.sit || []) A(k).sitDown(1); if (o.open !== 0) await fade(0, 550);
 }
+const p_off = () => { const p = G.player; p.armed = false; p.go('free', 'stand'); };
 const calm = p => p.st === 'free' || (p.st !== 'charge' && p.fi >= 3);
 const wear = (body, wpn) => { img(sheet(body)); H.body = body; if (wpn) H.wpn = wpn; if (oneArm(body) && H.gear?.on?.o) delete H.gear.on.o; offFix(); G.player?.refresh(); }; // 외팔일 때는 보조 손에 아무것도 들지 못한다
 CHAPTERS.push({
@@ -23,7 +24,14 @@ CHAPTERS.push({
       await say('lowen', '막는 것보다 안 맞는 게 낫지. 옆으로 굴러 봐.'); endTalk();
       c = 0; await explore({ armed: true, goal: '몸을 피하세요', hint: keyDo('dodge') + ' 누르면 공격을 피할 수 있습니다.', btn: 'dodge', done: () => { if (p.st !== pr) { if (p.st === 'dodge') c++; pr = p.st; } return c >= 1 && calm(p); } });
       await talk([['lowen', '아카데미아 가고 싶으면 매일 해야 돼. 할 수 있겠어?', 'smile'], ['ark', '응!', 'happy']]);
-      prof('sword', 6); await caption('아크에게 첫 번째 검술 스승이 생긴 날이었다.', 2400);
+      // 배운 날 밤, 마당에서 처음으로 진짜 상대를 만난다
+      await fade(1, 500); await stage('yard', { hero: [96, 190], cast: [['rina', 'rina', 66, 196, {}]], load: ['rat'], opt: { amb: '#a09cd0', props: [['crate', 300, 158], ['barrel', 326, 160]] }, music: 'sneak', h: { armed: true } }); await caption('그날 밤, 집 앞마당', 1500);
+      await talk([['rina', '오빠, 보리 통에서 자꾸 소리 나.', 'shock'], ['ark', '쥐야. 보리 훔쳐 먹으러 왔나 봐.'], ['rina', '아빠 부를까?'], ['ark', '아니야. 내가 할게. 오늘 배웠거든!', 'happy']]);
+      const rt = { hp: 84, atk: 5, xp: 3 }; await fight({ foes: [['rat', 236, 172, rt], ['rat', 262, 204, rt], ['rat', 292, 186, rt]], goal: '쥐를 쫓아내세요', hint: '가까이 다가가 ' + keyDo('atk') + ' 누르세요.', btn: 'atk', bgm: 'sneak' });
+      await talk([['rina', '더 나왔어! 저건 엄청 커!', 'shock'], ['ark', '발 먼저, 그다음에 허리…….', 'close']]);
+      await fight({ foes: [['rat', 276, 188, { hp: 330, atk: 8, poise: 70, xp: 9 }], ['rat', 236, 168, rt], ['rat', 236, 208, rt], ['rat', 320, 172, rt]], goal: '커다란 쥐까지 쫓아내세요', hint: '쥐가 움츠리면 곧 뛰어듭니다. ' + keyDo('dodge') + ' 눌러 피하세요.', btn: 'dodge', heal: 0, bgm: 'sneak' }); p_off();
+      await talk([async () => { AU.fx('door'); act('lowen', 'lowen', 24, 184, {}); await move('lowen', 130, 184, 1.3); }, ['lowen', '이게 무슨 소리야? ……이걸 네가 다 잡았어?', 'shock'], ['rina', '오빠가 발 먼저, 발 먼저 하면서 잡았어!', 'happy'], ['ark', '배운 대로 했어.', 'smile'], ['lowen', '……내일은 조금 더 가르쳐 줘야겠네.', 'smile']]);
+      prof('sword', 6); gainXp(8); await caption('아크에게 첫 번째 검술 스승이 생긴 날이었다.', 2400);
     },
     async () => {
       await stage('yard', { hero: [226, 176], music: 'village', load: ['spark'], h: { armed: true } }); const p = G.player, oak = G.props.find(q => q.n === 'oak');
@@ -111,6 +119,13 @@ CHAPTERS.push({
       await move('zen', -30, 184, .85); await wait(500); AU.play(null); await talk([['ark', '많이 말고, 제대로.', 'n', { slow: 1 }]]); await fade(1, 700);
       // 다섯 해
       for (const [b, a, t] of [['ark8', '#b8d0f0', '비가 오는 날에는 헛간에서 연습했다.'], ['ark8', '#e8f0ff', '눈이 오는 겨울에도 하루에 백 번, 정확하게 휘둘렀다.']]) { wear(b, 'wood'); G.player.armed = true; G.player.fixed = null; G.scene.amb = a; G.scene.snow = a === '#e8f0ff'; for (const q of G.props) q.z = q.z; if (b === 'ark13') AU.play('academy'); await fade(0, 500); await swingShow('ark', 'heavy', { snd: 'wood' }); await caption(t, 2100); await fade(1, 400); }
+      // 열한 살 겨울: 아버지와 나란히 서는 첫 싸움
+      wear('ark8', 'wood'); await stage('village', { hero: [250, 190], load: ['wolf', 'lowen', 'iron'], opt: { amb: 'night' }, music: 'tension', h: { armed: true } }); G.scene.snow = true; mates(['lowen', 'lowen', 222, 178, 'iron', 9]); await caption('열한 살 겨울밤', 1500);
+      await talk([async () => { AU.fx('growl'); await wait(700); }, ['lowen', '늑대다. 굶어서 여기까지 내려왔나 보네.'], ['lowen', '넌 집에 들어가 있어.'], ['ark', '리나랑 엄마는 들어갔어. 나는 아빠 옆에 있을래.'], ['lowen', '……떨어지지 마라.', 'close']]);
+      const wf = { hp: 150, atk: 9, xp: 12 }; await fight({ foes: [['wolf', 400, 172, wf], ['wolf', 430, 206, wf]], goal: '늑대를 쫓아내세요', hint: '늑대는 낮게 움츠렸다가 뛰어듭니다. 그때 옆으로 피하세요.', bounds: [120, 540], bgm: 'tension', maxAtk: 1 });
+      await talk([['ark', '도망갔어?'], async () => { AU.fx('growl'); await wait(500); }, ['lowen', '아니. 아직 더 있다.', 'angry']]);
+      await fight({ foes: [['wolf', 440, 190, { ...wf, hp: 380, atk: 11, poise: 70 }], ['wolf', 410, 166, wf], ['wolf', 410, 212, wf], ['wolf', 470, 178, wf]], goal: '남은 늑대를 쫓아내세요', bounds: [120, 540], bgm: 'tension', maxAtk: 2 }); p_off(); A('lowen').armed = false; AU.play('village');
+      await talk([['ark', '아빠, 봤어? 나 안 도망쳤어!', 'happy'], ['lowen', '봤다. ……근데 손은 왜 그렇게 떨어?', 'smile'], ['ark', '추워서.', 'close'], ['lowen', '그래. 춥지.', 'smile']]); await fade(1, 500);
       gainXp(200); prof('sword', 40);
     }]
 });
@@ -131,7 +146,10 @@ CHAPTERS.push({
       await caption('사흘 뒤, 시험이 시작됐다.', 1900); await caption('필기시험은 간신히 통과했다. 1차 합격자 중 꼴찌였다.', 2300); await caption('신체 능력은 평균, 마나 적성은 하위권이었다.', 2200); await caption('남은 건 검술뿐이었다.', 2200);
     },
     async () => {
-      wear('ark13', 'iron'); await stage('train', { hero: [200, 188], cast: [['hermann', 'hermann', 320, 160], ['ex', 'examiner', 260, 158], ['s1', 'student', 90, 160, { wpn: 'iron', brain: BR.spar(0, 1) }], ['s2', 'fighter', 120, 160, { wpn: 'iron', face: -1, brain: BR.spar(0, 0) }], ['s3', 'studentg', 440, 162, { face: -1, brain: BR.look() }], ['s4', 'noble', 468, 164, { face: -1, brain: BR.chat() }], ['s5', 'student', 560, 170, { wpn: 'iron', brain: BR.drill(1700) }]], load: ['erian'], music: 'academy' }); await place('입학시험 마지막 날 — 실기 시험장');
+      wear('ark13', 'iron'); await stage('train', { hero: [200, 188], cast: [['hermann', 'hermann', 320, 160], ['ex', 'examiner', 260, 158], ['s1', 'student', 90, 160, { wpn: 'iron', brain: BR.spar(0, 1) }], ['s2', 'fighter', 120, 160, { wpn: 'iron', face: -1, brain: BR.spar(0, 0) }], ['s3', 'studentg', 440, 162, { face: -1, brain: BR.look() }], ['s4', 'noble', 468, 164, { face: -1, brain: BR.chat() }], ['s5', 'student', 560, 170, { wpn: 'iron', brain: BR.drill(1700) }]], load: ['erian', 'doll', 'sh2'], music: 'academy' }); await place('입학시험 마지막 날 — 실기 시험장');
+      await talk([['examiner', '다음, 2471번. 인형부터다. 전부 멈추면 통과.'], ['ark', '네!']]);
+      await fight({ foes: [['doll', 300, 168, { hp: 150, atk: 8, xp: 8 }], ['doll', 330, 206, { hp: 150, atk: 8, xp: 8 }], ['doll', 380, 188, { hp: 150, atk: 8, xp: 8 }]], goal: '훈련 인형 세 기를 멈추세요', at: [200, 188], bounds: [110, 470], maxAtk: 2, bgm: 'battle' }); await talk([['examiner', '……빠르네. 세 기 더 내보내.'], ['ark', '더 있어요?', 'shock']]); await fight({ foes: [['dollsh', 380, 188, { hp: 210, atk: 9, xp: 12 }], ['doll', 350, 166, { hp: 150, atk: 8, xp: 8 }], ['doll', 350, 210, { hp: 150, atk: 8, xp: 8 }]], goal: '방패 든 인형까지 멈추세요', hint: '방패로 막으면 상단베기로 무너뜨리세요.', bounds: [110, 470], maxAtk: 2, heal: 0, bgm: 'battle' }); p_off(); AU.play('academy');
+      await talk([['examiner', '……통과. 숨도 별로 안 찼네.'], ['ark', '(이게 진짜 왕도 시험이구나.)', 'smile']]); G.player.x = 200; G.player.z = 188;
       act('erian', 'erian', 300, 188, { wpn: 'iron', face: -1 });
       await talk([['examiner', '마지막은 대련이다. 두 명씩 짝지어 나온다.'], ['erian', '시골에서 5년 동안 혼자 했다며? 얼마나 하나 보자.'], async () => { AU.play(null); await wait(500); }, ['hermann', '시작!']]);
       A('erian').gone = 1; let won = 0, stg = 0; const p = G.player;
@@ -152,6 +170,12 @@ CHAPTERS.push({
       await stage('tavern', { sit: ['ark'], hero: [144, 184], face: 1, cast: [['b1', 'villager', 58, 176, { brain: BR.chat() }], ['b2', 'dwarf', 86, 174, { face: -1, brain: BR.chat() }], ['b3', 'merchant', 268, 200, { brain: BR.look() }]], load: ['zen'], music: 'sad' }); pose('ark', 'sit'); await caption('그날 저녁, 왕도의 작은 식당', 1900);
       await talk([['ark', '아빠한테 말하면 어떻게든 구해 오겠지. 근데 그러면…….', 'sad'], async () => { AU.fx('door'); act('zen', 'zen', 330, 186, { face: -1, wpn: 'zen' }); await move('zen', 206, 186, .9); facing('zen', 'ark'); }, ['zen', '붙은 애 표정이 왜 그래?']]); A('ark').fixed = null; G.player.set('stand'); AU.play('village');
       await talk([['ark', '젠! 나 여기 있는 거 어떻게 알았어?', 'happy'], ['zen', '합격자 명단에 네 이름 있더라. 제일 싼 식당부터 뒤졌지.'], ['zen', '가르쳐 준 건 계속했어?'], ['ark', '응. 5년 동안 하루도 안 빼먹고.', 'smile'], ['zen', '다른 검술은?'], ['ark', '몰라. 가르쳐 줄 사람이 없었어.'], ['zen', '바보 같은 놈.', 'smile'], ['ark', '왜 욕을 해?', 'angry'], ['zen', '칭찬이야.'], ['zen', '그래서, 붙었는데 왜 죽을상이야?'], ['ark', '……우리 집은 이 돈 못 내. 나 때문에 리나까지 힘들어져.', 'sad'], ['ark', '그냥 포기하는 게 맞겠지?', 'sad'], ['zen', '가기 싫어졌어?'], ['ark', '아니야! 진짜 가고 싶단 말이야!', 'angry'], ['zen', '그럼 포기한다는 소리를 왜 해.'], async () => { await mark('ark', 'dots', 1100); }, ['zen', '5년 전에 내가 한 말 기억나? 열세 살 때까지 안 그만두면 생각해 보겠다고 한 거.'], ['zen', '넌 했으니까, 이제 내 차례지. 내일 아침에 같이 가자.']]);
+      await talk([['zen', '그 전에. 다 먹었으면 나와.'], ['ark', '지금? 밤인데?', 'shock'], ['zen', '5년 동안 뭘 했는지 봐야지.', 'smile']]); await fade(1, 400);
+      wear('ark13', 'wood'); await stage('citynight', { hero: [120, 190], load: ['zen', 'stick'], music: 'train', h: { armed: true } }); act('zen', 'zen', 190, 188, { face: -1, wpn: 'stick', armed: true });
+      await talk([['zen', '내 옷깃이라도 스치면 네가 잘한 거야. 다섯 번만 스쳐 봐.'], ['zen', '아무 때나 휘두르지 말고. 누구든 공격이 끝난 직후에는 비어 있어.']]);
+      { let n = 0; A('zen').gone = 1; G.count = ['스친 횟수', '0 / 5']; await fight({ foes: [['duel', 190, 188, { id: 'zen', spr: 'zen', wpn: 'stick', wlen: 11, slashC: 'wood', hp: 999, atk: 9, spd: 1.3, reach: 26, wind: 460, act: 120, rec: 820, cd: 620, combo: ['atk1', 'atk2'], guard: 0, bar: 0, xp: 0, light: 1, stay: 1, poise: 1e9, onHit() { if (this.s === 'rec' && !this.tc) { this.tc = 1; n++; G.count[1] = n + ' / 5'; addFx('num', this.x, this.z, 42, { s: ['스쳤다', '좋아', '제법인데', '또', '……하'][Math.min(4, n - 1)], c: 'y' }); AU.ui('up'); prof('sword', 3); this.kx = -this.face * 3; return 'miss'; } if (this.s !== 'rec') this.tc = 0; this.kx = -this.face * 2; if (G.t - (this.ty || 0) > 500) { this.ty = G.t; addFx('num', this.x, this.z, 42, { s: pick(['느려', '아직', '급해']), c: 'd' }); } return 'miss'; } }]], goal: '젠을 다섯 번 스치세요', hint: '젠이 나뭇가지를 다 휘두른 직후를 노리세요.', bounds: [20, 300], bgm: 'train', tick: (dt, F) => { const p = G.player; p.hp = Math.max(p.hp, derive().hp * .2); if (F[0].s !== 'rec') F[0].tc = 0; }, win: () => n >= 5, reset: () => { n = 0; G.count[1] = '0 / 5'; } }); G.count = null; }
+      { const z = A('zen'); z.ai = () => { }; z.goto = null; z.trail = false; z.fix = null; z.armed = false; z.set('stand'); } p_off(); facing('zen', 'ark'); facing('ark', 'zen'); AU.play('home');
+      await talk([['zen', '……다섯 번.'], ['ark', '됐다! 봤지? 봤지?', 'happy'], ['zen', '봤어. 5년 전엔 발도 못 떼더니.', 'smile'], ['ark', '진짜로 맨날 했다니까.', 'smile'], ['zen', '그래. 이제 알겠다.', 'close']]); gainXp(20);
     },
     async () => {
       await stage('office', { hero: [112, 188], cast: [['zen', 'zen', 142, 180, { wpn: 'zen' }], ['officer', 'officer', 204, 160, { face: -1 }]], load: ['edmond'], music: 'academy' }); await caption('다음 날 아침, 왕립 아카데미아 행정실', 1900);

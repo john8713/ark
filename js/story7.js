@@ -7,7 +7,7 @@ Object.assign(QUEST, {
   sick33: { n: '삼백 년을 산 나무', ar: '에르넬 대삼림', who: '수호단 궁수', d: '병든 고목이 뿌리째 일어나 아무나 내리칩니다. 엘프들은 차마 못 베겠다고 합니다.', g: '병든 고목을 쉬게 하세요', c: 1, kill: ['treant'], past: 'b_ernel', xp: 700, pot: 1 },
   // 34장
   lamp34: { n: '이름 모를 등불', ar: '엘프 마을', who: '엘프 장로', d: '엘프들은 해마다 이름을 모르는 이들을 위해 물길에 등불을 띄웁니다. 올해는 아크가 띄우기로 했습니다.', g: '물길에 등불을 띄우세요', c: 4, xp: 700 },
-  moth34: { n: '새순을 갉는 나방', ar: '엘프 마을', who: '엘리아나', d: '땅이 꺼진 뒤로 나방 마물이 늘어 새순을 갉아 먹습니다. 가루에 독이 있으니 숨을 참으세요.', g: '나방 마물을 잡으세요', c: 8, kill: ['moth'], xp: 680, pot: 1 },
+  moth34: { n: '새순을 갉는 나방', ar: '엘프 마을', who: '엘리아나', d: '땅이 꺼진 뒤로 나방 마물이 늘어 새순을 갉아먹습니다. 가루에 독이 있으니 숨을 참으세요.', g: '나방 마물을 잡으세요', c: 8, kill: ['moth'], xp: 680, pot: 1 },
   bow34: { n: '부러진 활', ar: '엘프 마을', who: '어린 엘프', d: '어린 엘프의 활이 부러졌습니다. 새로 깎을 주목 가지를 대삼림에서 주워다 주세요.', g: '주목 가지를 주우세요', c: 3, xp: 640 },
   // 35장
   wish35: { n: '바깥 구경', ar: '서부 평야', who: '요정', d: '요정은 검 안에서 소리만 듣고 살았습니다. 길가의 작은 것들을 직접 보여 주세요.', g: '바깥을 보여 주세요', c: 3, xp: 680 },
@@ -33,19 +33,19 @@ Object.assign(QUEST, {
   coin3: { n: '굴러간 꽃', ar: '왕도', who: '꽃집 할머니', d: '꽃집 할머니의 바구니가 엎어졌습니다. 예전에도 이 할머니의 꽃을 주운 적이 있습니다.', g: '꽃을 주우세요', c: 3, xp: 880 }
 });
 STORY.push(
-  ['에르넬 대삼림', '네 번째 임무는 오랜만에 크로우즈와 관계없는 유적 조사다. 엘프 자치령에서 안내자가 기다린다.', '에르넬의 유적을 조사한다'],
-  ['엘프 마을', '유적의 푸른 꽃이 아주르로 스며들었다. 결과를 보고하러 엘프 장로를 만난다.', '엘프 장로에게 보고한다'],
-  ['왕도로 돌아가는 길', '아주르에 깃든 영혼들이 작은 요정의 모습으로 나타났다. 아크와 리온에게만 보인다.', '왕도로 돌아간다'],
-  ['어둠 속', '크로우즈의 장로 류퍼트가 11서클 마법 ‘블랙 큐브’로 아크를 가두었다. 리온은 큐브 앞에 남았다.', '나갈 길을 찾는다'],
-  ['멸망한 왕도', '갇혀 있던 일 년 사이 마신이 강림했고, 아르벨 왕국은 멸망했다.', '왕도를 제 눈으로 확인한다'],
-  ['생존자 거점', '폐허에서 리제트를 다시 만났다. 테르비오르와 생존자들이 모인 거점이 있다.', '류퍼트를 찾아간다'],
-  ['생존자 거점', '류퍼트는 죽었지만 끝난 것은 아무것도 없었다. 마신과 싸울 때까지 여섯 달을 준비한다.', '마신과 싸울 준비를 한다'],
-  ['마신이 있는 곳', '여섯 달이 지났다. 아크, 리제트, 리온이 마신을 향해 떠났다.', '마신과 싸운다'],
-  ['마신이 있는 곳', '모두를 잃은 아크가 태초의 존재 그 자체가 되었다.', '마지막 이름을 부른다'],
-  ['돌아온 세상', '모두가 되살아났다. 그 대신 리온과 리제트 말고는 아무도 아크를 기억하지 못한다.', '돌아갈 곳을 찾는다'],
-  ['서쪽 집', '에르넬이 보이는 숲 가장자리에 집을 지었다. 리온, 요정과 함께 지낸다.', '하루를 살아간다'],
-  ['왕도 레온하르트', '리온이 왕도의 닭꼬치를 먹고 싶다고 한다. 그것만이 이유는 아닐 것이다.', '왕도를 둘러본다'],
-  ['왕도 레온하르트', '리제트가 맛있는 음식을 먹으러 가자고 한다. 어디로 가는지는 말해 주지 않는다.', '리제트를 따라간다']
+  ['에르넬 대삼림', '네 번째 임무는 오랜만에 크로우즈와 관계없는 유적 조사다. 엘프 자치령에서 안내자가 기다린다.', '에르넬의 유적을 조사하세요'],
+  ['엘프 마을', '유적의 푸른 꽃이 아주르로 스며들었다. 결과를 보고하러 엘프 장로를 만난다.', '엘프 장로에게 보고하세요'],
+  ['왕도로 돌아가는 길', '아주르에 깃든 영혼들이 작은 요정의 모습으로 나타났다. 아크와 리온에게만 보인다.', '왕도로 돌아가세요'],
+  ['어둠 속', '크로우즈의 장로 류퍼트가 11서클 마법 ‘블랙 큐브’로 아크를 가두었다. 리온은 큐브 앞에 남았다.', '나갈 길을 찾으세요'],
+  ['멸망한 왕도', '갇혀 있던 일 년 사이 마신이 강림했고, 아르벨 왕국은 멸망했다.', '왕도를 직접 확인하세요'],
+  ['생존자 거점', '폐허에서 리제트를 다시 만났다. 테르비오르와 생존자들이 모인 거점이 있다.', '류퍼트를 찾아가세요'],
+  ['생존자 거점', '류퍼트는 죽었지만 끝난 것은 아무것도 없었다. 마신과 싸울 때까지 여섯 달을 준비한다.', '마신과 싸울 준비를 하세요'],
+  ['마신이 있는 곳', '여섯 달이 지났다. 아크, 리제트, 리온이 마신을 향해 떠났다.', '마신과 싸우세요'],
+  ['마신이 있는 곳', '모두를 잃은 아크가 태초의 존재 그 자체가 되었다.', '마지막 이름을 부르세요'],
+  ['돌아온 세상', '모두가 되살아났다. 그 대신 리온과 리제트 말고는 아무도 아크를 기억하지 못한다.', '돌아갈 곳을 찾으세요'],
+  ['서쪽 집', '에르넬이 보이는 숲 가장자리에 집을 지었다. 리온, 요정과 함께 지낸다.', '하루를 보내세요'],
+  ['왕도 레온하르트', '리온이 왕도의 닭꼬치를 먹고 싶다고 한다. 그것만이 이유는 아닐 것이다.', '왕도를 둘러보세요'],
+  ['왕도 레온하르트', '리제트가 맛있는 음식을 먹으러 가자고 한다. 어디로 가는지는 말해 주지 않는다.', '리제트를 따라가세요']
 );
 // ── 이 부에서 함께 쓰는 것들
 // 요정은 아크 곁의 허공을 떠다닌다
@@ -119,7 +119,7 @@ CHAPTERS.push({
     async () => {
       wear('ark20', 'azure'); await bridge('검을 내려놓자니 못 본 척하는 것 같았고,\n계속 들고 있자니 마음이 무거웠다.', '장로는 며칠 쉬었다 가라고 했다.\n아크는 그동안 마을 일을 거들기로 했다.'); H.pot = Math.max(H.pot, 6);
       const lan = [[260, 208], [560, 212], [900, 206], [1300, 210]], logs = [[420, 210], [900, 166], [1420, 206]], kidT = nm('kid', '어린 엘프', 'elfkid'), herbT = nm('elfg', '약초지기', 'herbelf'), elN = nm('elder', '엘프 장로');
-      const el = { label: '엘리아나에게 말을 건다', mark: () => qMark('moth34'), f: giver('moth34', { ask: [['eliana', '잠은 좀 잤어?'], ark('조금요.'), ['eliana', '가만히 있지 말고 몸이라도 움직여. 땅이 꺼진 뒤로 나방 마물이 늘어서 새순을 다 갉아 먹고 있거든.']], yes: [ark('……그럴게요. 고마워요.')], wait: [['eliana', '나방은 큰 나무 그늘에 모여 있어. 가루에 독 있으니까 들이마시지 마.']], done: [['eliana', '이제 새순이 살겠네.'], ark('저 보기 불편하지 않으세요? 이 검도요.', 'sad'), ['eliana', '검은 불편해. 넌 괜찮고.'], ['eliana', '장로님 말씀 듣는 네 얼굴을 봤거든. 진짜 몰랐던 얼굴이더라.', 'smile']], after: [['eliana', '밤에는 마을 끝 제단이 조용해. 생각할 거 있으면 거기 가 봐.']] }) };
+      const el = { label: '엘리아나에게 말을 건다', mark: () => qMark('moth34'), f: giver('moth34', { ask: [['eliana', '잠은 좀 잤어?'], ark('조금요.'), ['eliana', '가만히 있지 말고 몸이라도 움직여. 땅이 꺼진 뒤로 나방 마물이 늘어서 새순을 다 갉아먹고 있거든.']], yes: [ark('……그럴게요. 고마워요.')], wait: [['eliana', '나방은 큰 나무 그늘에 모여 있어. 가루에 독 있으니까 들이마시지 마.']], done: [['eliana', '이제 새순이 살겠네.'], ark('저 보기 불편하지 않으세요? 이 검도요.', 'sad'), ['eliana', '검은 불편해. 넌 괜찮고.'], ['eliana', '장로님 말씀 듣는 네 얼굴을 봤거든. 진짜 몰랐던 얼굴이더라.', 'smile']], after: [['eliana', '밤에는 마을 끝 제단이 조용해. 생각할 거 있으면 거기 가 봐.']] }) };
       await roam({ start: 'ev', quests: ['lamp34', 'moth34', 'bow34'], story: { map: 'ev', spot: [1060, 180], label: '마을 끝 제단에 앉아 검을 본다', goal: '마을 끝 제단으로 가세요', ask: '제단 앞에 앉아 밤을 보낼까요?' }, wild: { exits: [{ map: 'ev', x: 18, z: 190, to: 'ernel' }, { map: 'ev', x: 600, z: 164, to: 'ernelw', label: '물길로 내려간다' }], hunt: ['ev', 440, 164], net: {
         ernel: { l: 'ev', cast: () => [LI()], spots: () => logs.map((q, i) => item('bow34', i, 'log', q[0], q[1], '떨어진 주목 가지를 줍는다')) },
         ernelw: { l: 'ev', cast: () => [LI()], spots: () => lan.map((q, i) => qs('lamp34') === 1 && !H.q.lamp34.got.includes(i) && { id: 'ln' + i, x: q[0], z: q[1], kind: 'see', label: '물가에 등불을 내려놓는다', f: async a => { a.gone = 1; AU.fx('heart'); addFx('spark', q[0], q[1], 8, { row: 2 }); qAdd('lamp34', 1, i); await talk([['등불이 물길을 따라 천천히 떠내려갔다.', '이름을 불러 주고 싶었지만, 아는 이름이 하나도 없었다.', '뒤에 띄운 등불이 앞의 등불을 따라잡아 나란히 흘러갔다.', '네 개 모두 꺼지지 않고 멀리 사라졌다.'][qn('lamp34') - 1]]); } }) } } }, maps: {
@@ -151,7 +151,7 @@ CHAPTERS.push({
       await talk(['평화로웠다.\n너무 평화로워서 오히려 이상할 정도였다.', ark('(이번 임무는 진짜 아무 일 없이 끝나나 보네.)', 'smile'), async () => { AU.play(null); facing('lion', 1); act('ru', 'rupert', 610, 188, { face: -1 }); await wait(1300); }, ark('리온? 왜 그래요?'), '길 한가운데 남자가 서 있었다.\n조금 전까지는 분명히 아무도 없던 자리였다.', ['lion', '아크. 조심해라.', 'angry', { slow: 1 }], '남자에게서는 마나가 전혀 느껴지지 않았다.\n그게 더 위험해 보였다.', ['rupert', '이렇게 보는 건 처음이군, 아크 레이든.', 'n', { name: '검은 로브의 남자' }], async () => { G.player.armed = true; pose('ark', 'idle'); AU.fx('sheath'); await wait(300); }, ark('누굽니까.', 'angry'), ['rupert', '류퍼트. 크로우즈의 장로 중 하나다.'], ark('장로?', 'shock'), ['rupert', '너희가 상대한 지파장들보다 조금 위라고 생각하면 된다.', 'smile'], ['rupert', '붉은 머리 아이도 같이 있군. 보고서엔 정체를 모른다고만 적혀 있던데.'], ['lion', '…….', 'angry'], ark('무슨 일로 온 겁니까.', 'angry'), ['rupert', '너를 보러 왔다. 그런데 네 검, 보고받은 것과 다르군.'], ['rupert', '어디, 직접 확인해 보지.', 'smile']]);
       H.pot = Math.max(H.pot, 6); A('ru').gone = 1; await fight({ boss: '장로 류퍼트', foes: [['duel', 610, 188, { id: 'ru', spr: 'rupert', wpn: 'none', hp: 60000, atk: 90, xp: 0, poise: 9999, guard: .6, spd: 1.3, cd: 900, reach: 28, wind: 460, combo: ['atk1', 'atk3'], cast: 3600, hot: '#8860b0', onHit: function () { if (Math.random() < .55) { this.set('guard'); this.s = 'grd'; this.tm = 260; return 'block'; } } }]], goal: '전력으로 부딪치세요', hint: '상대의 움직임을 잘 보고 공격을 피하세요.', at: [470, 190], bounds: [310, 780], bgm: 'dread', setup: () => { AU.play('dread'); const f = A('fairy'); if (f) f.y = 30; }, win: (fs, t) => t > 26000 || fs[0].hp < fs[0].mhp - 5200 });
       const f = G.foes[0], p = G.player; quiet(f); p.x = clamp(p.x, 480, 540); p.z = 190; p.face = 1; f.x = p.x + 150; f.z = 189; f.face = -1; p.hp = Math.max(p.hp, 40); { const l = A('lion'); l.brain = null; l.goto = null; l.x = p.x - 38; l.z = 200; l.face = 1; l.set('stand'); } await talk([ark('(공격을 전부 손으로 받아 내고 있어.)', 'shock'), ['fairy', '아크, 우리도 있어.', 'n'], ark('……그래. 같이 가자.', 'angry'), '아크는 영혼들의 힘을 억지로 끌어내지 않았다.\n요정이 내민 손을 잡고 같이 검을 쥐었다.', async () => { AU.play(null); p.armed = true; G.scene.amb = '#6c84c8'; p.aura = 1; AU.fx('dragon'); for (let i = 0; i < 16; i++) { addFx('spark', p.x + rnd(-50, 50), 190 + rnd(-14, 14), rnd(6, 60), { row: 2 }); await wait(60); } }]);
-      await pressTo('heavy', keyDo('heavy') + ' 눌러 검을 낮게 눕혀 베세요.', { pose: 'heavy', fix: 0 }); flash(160, '#e8fafc'); shake(4, 1100); AU.fx('ice'); AU.fx('crash'); p.set('heavy', 1); p.fix = p.fixed = 4; p.trail = 1; for (let i = 0; i < 7; i++) { frost(p.x + 30 + i * 20, 190, 26, 18); await wait(45); } p.trail = 0; await caption('Second Form · Glacial Horizon\n글레시얼 호라이즌', 2100); p.fixed = p.fix = null; p.set('idle'); f.set('point'); f.fix = 0; for (let i = 0; i < 8; i++) addFx('dust', f.x + rnd(-40, 40), 190 + rnd(-12, 12), 0); await wait(900);
+      await pressTo('heavy', keyDo('heavy') + ' 눌러 검을 낮게 눕혀 베세요.', { pose: 'heavy', fix: 0 }); flash(160, '#e8fafc'); shake(4, 1100); AU.fx('ice'); AU.fx('crash'); p.set('heavy', 1); p.fix = p.fixed = 4; p.trail = 1; for (let i = 0; i < 7; i++) { frost(p.x + 30 + i * 20, 190, 26, 18); await wait(45); } p.trail = 0; await caption('Second Form · Glacial Horizon\n글레이셜 호라이즌', 2100); p.fixed = p.fix = null; p.set('idle'); f.set('point'); f.fix = 0; for (let i = 0; i < 8; i++) addFx('dust', f.x + rnd(-40, 40), 190 + rnd(-12, 12), 0); await wait(900);
       await talk(['연기가 걷혔다.\n류퍼트는 처음 서 있던 자리에 그대로 있었다.', '온 힘을 실은 푸른 참격이\n그의 오른손 앞에서 멈춰 있었다.', ['rupert', '이건 예상 밖이군.', 'n'], async () => { AU.fx('ice'); flash(80, '#b4e4f4'); for (let i = 0; i < 8; i++) addFx('spark', f.x - 14 + rnd(-10, 10), 190, rnd(8, 34), { row: 2 }); p.aura = 0; await wait(700); }, ark('……한 손으로?', 'shock'), ['rupert', '(보고가 틀렸군. 이미 웬만한 기사보다 위야. 지금 막아 둬야겠어.)', 'angry'], ark('리온, 이 사람…….'), ['lion', '그래. 너 혼자 상대할 놈이 아니다.', 'angry'], ark('그걸 이제 말해요?', 'close'), ['lion', '나도 방금 알았다.'], ['rupert', '좋은 판단이다.', 'smile'], async () => { f.fix = null; f.set('cast'); G.scene.amb = '#54507c'; AU.fx('dragon'); await wait(1100); }, ['lion', '아크!', 'shock'], '류퍼트의 손끝에 작고 검은 상자 같은 것이 떠올랐다.\n10서클보다도 높은 마법이었다.', ['rupert', '11서클.', 'n', { slow: 1 }], ['lion', '피해라!', 'shock'], ['rupert', '블랙 큐브.', 'n', { slow: 1 }]]);
       await need(['bg/p_cube.png']); AU.fx('thud'); flash(260, '#120e1c'); const fx = p.x; p.hide = 1; const fa = A('fairy'); if (fa) fa.gone = 1; G.props.push({ n: 'cube', x: fx, z: 192, d: PROPDATA.cube }); shake(3, 500); G.scene.amb = 'dusk'; await wait(1200);
       await talk([async () => { await move('lion', fx - 34, 196, 2.4); facing('lion', 1); flash(120, '#e88860'); AU.fx('crash'); shake(2, 400); await wait(500); }, ['lion', '……안쪽 공간이 닫혔다. 통째로 잘라 냈어.', 'shock'], ['lion', '당장 풀어라.', 'angry'], ['rupert', '고대의 존재여. 당신이라면 언젠가는 풀겠지.', 'smile'], ['rupert', '하지만 그때까지 얼마나 걸릴지는 나도 모른다.'], async () => { AU.play('majin'); for (let i = 0; i < 6; i++) { addFx('spark', fx - 34 + rnd(-20, 20), 196, rnd(0, 44), { row: 0 }); await wait(110); } }, ['lion', '류퍼트. 죽여 주마.', 'angry', { slow: 1 }], ['rupert', '오늘은 당신과 싸우러 온 게 아니다. 저 아이가 너무 빨리 강해지고 있어서 막으러 왔을 뿐이다.'], async () => { f.fix = null; flash(200, '#d45444'); shake(4, 700); AU.fx('crash'); ray(f.x, 190, { c: ['#742838', '#d45444', '#f8b45c', '#f8f4ec'], w: 30, ms: 800 }); await wait(260); f.gone = 1; AU.fx('flash'); await wait(1300); }, '리온의 불꽃이 덮쳤지만\n류퍼트는 이미 사라진 뒤였다.']);
@@ -165,7 +165,7 @@ CHAPTERS.push({
       wear('ark20', 'azure'); await stage('void', { hero: [200, 190], music: null, h: { armed: true } }); await talk([ark('리온!', 'shock'), async () => { await wait(1500); }, ark('……대답이 없네.', 'sad'), '검은 상자 안에 갇힌 거라면\n어딘가에 벽이 있을 거라고 생각했다.']);
       await explore({ armed: true, goal: '벽을 찾으세요', to: [1100, 190] }); await talk(['걸어도 벽이 나오지 않아 뛰었고,\n뛰어도 나오지 않아 검을 휘둘렀다.']);
       let n = 0, was = 0, t0 = 0; await explore({ armed: true, goal: '검을 휘두르세요', hint: keyDo('heavy') + ' 눌러 어둠을 베세요.', btn: 'heavy', done: () => n >= 6 || t0 > 30000, tick: dt => { t0 += dt; const on = /^(atk|heavy)/.test(G.player.anim); if (on && !was) { n++; if (n === 3) toast('부딪히는 소리가 나지 않습니다', 'd'); } was = on; } });
-      await talk(['제1초식을 써도 부딪히는 소리가 나지 않았다.\n제2초식의 얼음도 어둠 속으로 사라졌다.', ark('거기 있어? 대답 좀 해 봐.', 'sad'), '늘 먼저 말을 걸던 요정도 나타나지 않았다.', ark('(리온이 류퍼트를 막았을까. 밖은 벌써 다 끝났을지도 몰라.)', 'close')]); await fade(1, 700);
+      await talk(['1식을 써도 부딪히는 소리가 나지 않았다.\n2식의 얼음도 어둠 속으로 사라졌다.', ark('거기 있어? 대답 좀 해 봐.', 'sad'), '늘 먼저 말을 걸던 요정도 나타나지 않았다.', ark('(리온이 류퍼트를 막았을까. 밖은 벌써 다 끝났을지도 몰라.)', 'close')]); await fade(1, 700);
       await stage('void', { hero: [120, 190], music: 'ruins', h: { armed: true } }); G.scene.amb = '#24243c'; await caption('하루쯤 지났다고 생각했다.', 2300); await explore({ armed: true, goal: '걸음을 세세요', to: [760, 190] }); await caption('조금 뒤에는 일주일쯤 됐다고 생각했다.\n한 달인지, 일 년인지, 십 년인지 나중에는 알 수 없었다.', 3200);
       await talk([['zen', '많이 말고, 제대로.', 'n', { noface: 1, slow: 1, name: '기억 속의 목소리' }], '아크는 발부터 놓고 검을 들었다. 바닥도 빛도 없어서\n젠에게 배운 순서를 떠올리며 그대로 따라 했다.']);
       let k = 0, w2 = 0, t1 = 0; await explore({ armed: true, goal: '젠에게 배운 대로 검을 휘두르세요', hint: keyDo('heavy') + ' 누르면 상단베기를 합니다.', btn: 'heavy', done: () => k >= 5 || t1 > 30000, tick: dt => { t1 += dt; const on = G.player.anim === 'heavy'; if (on && !w2) { k++; AU.ui('up'); } w2 = on; } });
@@ -196,7 +196,7 @@ CHAPTERS.push({
       wear('arkw', 'azure'); await stage('doomcity', { hero: [40, 190], cast: [LI(16, 202)], load: ['fairy'], music: 'ruins' }); await place('왕도 레온하르트였던 곳', 2200); await explore({ goal: '거리를 걸으세요', to: [430, 196] });
       await talk(['건물은 무너지고 간판은 썩어 있었다.\n그런데 시체도, 핏자국도 보이지 않았다.', '사람만 골라서 통째로 지워 버린 것 같았다.', async () => { AU.fx('screech'); await wait(900); }, ark('까마귀네요. ……꼭 크로우즈 같네.', 'close'), ['lion', '…….', 'sad']]);
       const V = [[640, 160, '무너진 찻집', ['젠과 아린이 앉던 창가 자리였다.\n지금은 창틀만 남아 있었다.', ark('여기 오면 젠은 맨날 혼나고 있었는데.', 'sad')]], [960, 160, '무너진 골목', ['베르나르와 술을 마시던 골목이었다.', ark('……다음엔 네가 산다고 했잖아.', 'sad')]], [1260, 160, '기사관리청이 있던 자리', ['여기서 받은 마지막 임무가 에르넬 조사였다.\n크로우즈와 상관없는 임무라 좋아했었다.', ark('담당자분 이름도 한 번 안 물어봤네.', 'close')]]], sn = [0, 0, 0], T = {};
-      V.forEach((q, i) => { G.actors.push(new Spot({ id: 'v' + i, kind: 'see', x: q[0], z: q[1], label: q[2] + '을 본다' })); T['v' + i] = async a => { a.gone = 1; sn[i] = 1; await talk(q[3]); }; });
+      V.forEach((q, i) => { G.actors.push(new Spot({ id: 'v' + i, kind: 'see', x: q[0], z: q[1], label: q[2] + josaO(q[2]) + ' 본다' })); T['v' + i] = async a => { a.gone = 1; sn[i] = 1; await talk(q[3]); }; });
       await explore({ goal: '알던 곳을 찾아보세요', talk: T, done: () => sn.every(q => q), tick: () => { const i = sn.indexOf(0); G.goal = i < 0 ? null : { x: V[i][0], z: V[i][1] }; } }); await explore({ goal: '왕궁으로 가세요', to: [1540, 190] }); await fade(1, 400);
       await stage('doompal', { hero: [40, 190], cast: [LI(16, 202)], load: ['fairy', 'lisettew'], music: 'ruins' }); await explore({ goal: '왕궁 안으로 들어가세요', to: [330, 190] }); await talk(['왕좌는 사라지고 없었다.\n벽에 걸린 왕실 문장은 반쯤 타 있었다.', ark('베르나르.', 'sad', { slow: 1 }), async () => { await wait(1700); }, '연구소가 있던 쪽을 향해 불러 보았지만\n대답은 돌아오지 않았다.']); await explore({ goal: '정원이 있던 곳으로 가세요', to: [660, 194] });
       await talk(['분수는 깨졌고 꽃밭은 말라 죽어 있었다.\n그래도 탁자가 있던 자리는 알아볼 수 있었다.', ark('여기였는데.', 'sad'), ['lion', '뭐가?'], ark('세리아랑 차 마셨던 데요.', 'close'), async () => { await wait(1500); }, '눈물도 나지 않았다. 전부 꿈속의 일 같았다.', ark('(살아남은 사람들은 어디로 갔을까. 난 이제 뭘 해야 되지.)', 'close'), async () => { G.player.aura = 1; AU.fx('heart'); act('fairy', 'fairy', G.player.x + 14, 195, { y: 30, noShadow: 1, face: -1, hold: 1 }); await wait(1100); G.player.aura = 0; }, ['fairy', '……아크.', 'sad'], ark('응.'), ['fairy', '너도 힘들겠다.', 'sad'], ark('너도?', 'smile'), ['fairy', '우리는 옛날에 다 잃었잖아. 근데 넌 방금 잃은 거니까.', 'sad'], ['fairy', '뭐라고 해야 될지 모르겠어. 미안.', 'close'], ark('아니야. 옆에 있어 줘서 고마워.', 'sad')]);

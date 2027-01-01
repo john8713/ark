@@ -15,7 +15,7 @@ const lvK = () => 1.3 * degPow() * Math.max(1, 1 + (H.lv - 35) / 65 * 3.4), lvA 
 }
 // 선발평가: 골렘 넷 → 교관 셋을 차례로 버티기 → 마지막 대련. 회복약도 쉬는 시간도 없다
 async function crestTrial() {
-  const S = H.sp; await talk([ALD('어서 오게. 알드릭 세르반일세.'), ALD('평가는 셋이네. 골렘 넷, 교관 셋, 그리고 마지막 대련. 중간에 쉴 수 없고, 약도 쓸 수 없지.'), ALD('다 통과해도 끝이 아니야. 교관 셋이 투표를 하네. 둘 이상이 손을 들어야 해.'), me('……떨어지면요?', 'close'), ALD('봉투를 돌려받네. 다시 받는 사람은 드물지.')]);
+  const S = H.sp; await talk([ALD('어서 오게. 알드릭 세르반일세.'), ALD('평가는 셋이네. 골렘 넷, 교관 셋, 그리고 마지막 대련. 중간에 쉴 수 없고, 약도 쓸 수 없지.'), ALD('다 통과해도 끝이 아니야. 교관 셋이 투표를 하네. 둘 이상이 손을 들어야 해.'), me('……떨어지면요?', 'close'), ALD('봉투는 회수하네. 다시 받는 사람은 드물지.')]);
   if (await chooseOne('선발평가를 볼까요?\n회복약은 쓸 수 없고 생명력도 이어집니다.', ['평가를 본다', '다음에 한다'])) return; S.scx = 1; saveGame(); await fade(1, 400);
   const K = lvK(), Q = lvA(), t0 = G.t; let ok = true;
   await stage('arena', { hero: [100, 188], cast: [['al', 'aldric', 240, 148, {}], ['gr', 'gareth', 290, 150, { face: -1 }], ['iv', 'ivella', 330, 150, { face: -1 }], ['dr', 'dorian', 370, 150, { face: -1 }]], load: ['golem', 'teresia', 'sd4'], music: 'tension', h: { armed: true } }); await talk([GAR('골렘 넷. 네가 다 잡아야 한다. 시작!')]);
@@ -32,7 +32,7 @@ async function crestTrial() {
   const v = .22 + hp * .38, V = [Math.random() < v, Math.random() < v, Math.random() < v], n = V.filter(Boolean).length; const L = [[GAR, '기본이 돼 있다. 찬성.', '아직 팔로만 휘두르는 버릇이 있다. 반대.'], [IVE, '주문을 끝까지 보고 움직였어요. 찬성.', '세 번이나 맞을 뻔했죠. 반대할게요.'], [DOR, '잘 피하네. 찬성!', '음, 난 좀 더 보고 싶어. 반대.']];
   for (let i = 0; i < 3; i++) { await talk([L[i][0](L[i][V[i] ? 1 : 2], V[i] ? 'smile' : 'n')]); addFx('num', [300, 336, 372][i], 180, 52, { s: V[i] ? '찬성' : '반대', c: V[i] ? 'n' : 'r', life: 1300 }); AU.ui(V[i] ? 'got' : 'no'); await wait(700); }
   if (n < 2) { await talk([ALD(`찬성 ${n}표. ……아쉽게 됐네.`), me('싸움은 다 이겼는데.', 'sad'), ALD('이기는 것만 봤다면 투표를 안 했겠지. 봉투가 다시 가기를 바라네.')]); return crestFail(); }
-  S.scx = 0; S.scl = 0; S.sc_ = 1; G_().own.zs = 1; (H.charm ||= {}).glassh = 1; await talk([ALD(`찬성 ${n}표. 축하하네.`), async () => { AU.ui('level'); await wait(600); }, ALD('로얄 실버크레스트의 후보생으로 받아들이겠네. 이걸 목에 걸게.'), '작은 모래시계였다. 모래가 한 알씩 떨어지고 있었다.', ALD('5년일세. 그 안에 견습기사가 되지 못하면 여기를 떠나야 하네.'), me('5년…….', 'close'), DOR('오 년 안에 해낸 사람도 있어. 이름은…… 어라, 누구였더라?', 'shock'), GAR('……나도 생각이 안 나는군. 분명히 있었는데.', 'close'), me('있었을 거예요. 분명히.', 'smile')]);
+  S.scx = 0; S.scl = 0; S.sc_ = 1; G_().own.zs = 1; (H.charm ||= {}).glassh = 1; await talk([ALD(`찬성 ${n}표. 축하하네.`), async () => { AU.ui('level'); await wait(600); }, ALD('로얄 실버크레스트의 후보생으로 받아들이겠네. 이걸 목에 걸게.'), '작은 모래시계였다. 모래가 한 알씩 떨어지고 있었다.', ALD('5년일세. 그 안에 견습기사가 되지 못하면 여기를 떠나야 하네.'), me('5년…….', 'close'), DOR('5년 안에 해낸 사람도 있어. 이름은…… 어라, 누구였더라?', 'shock'), GAR('……나도 생각이 안 나는군. 분명히 있었는데.', 'close'), me('있었을 거예요. 분명히.', 'smile')]);
   toast('로얄 실버크레스트 후보생', 'g'); toast(GEAR.zs.n, 'y'); toast(CHARM.glassh[0], 'y'); gainXp(6000 + H.lv * 120, 'quest'); await rest_(); saveGame(); await fade(1, 500); G.roamGo('crest');
 }
 async function crestFail() { const S = H.sp; S.scx = 0; S.scl = 0; S.sct = (S.sct || 0) + 1; S.scw = (S.jd || 0) + 3; toast('선발평가에 떨어졌습니다', 'r'); toast('의뢰를 계속하면 봉투가 다시 올 수 있습니다', 'n'); await rest_(); saveGame(); await fade(1, 400); G.roamGo('city'); }

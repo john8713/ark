@@ -4,7 +4,7 @@
 // 불러올 때는 장면을 화면 없이 빠르게 되짚은 뒤, 저장된 상태를 덮어쓰고 이어서 진행한다.
 let BT = null, PEND = null;
 const hs = () => { const { snap, ...r } = H; return JSON.stringify(r); };
-const hput = s => { const sn = H.snap; for (const k in H) if (k !== 'snap') delete H[k]; Object.assign(H, JSON.parse(s)); H.snap = sn; H.cv = 8; G.player?.refresh(); };
+const hput = s => { const sn = H.snap; for (const k in H) if (k !== 'snap') delete H[k]; Object.assign(H, JSON.parse(s)); H.snap = sn; H.cv = 9; mkReg(); G.player?.refresh(); };
 const body = p => p && [p.x, p.z, p.face, p.hp, p.mp, p.sp].map(v => Math.round(v * 10) / 10);
 const setBody = (p, b) => { if (!p || !b) return; const D = derive();[p.x, p.z, p.face] = b; p.hp = Math.min(D.hp, Math.max(b[3], D.hp * .35)); p.mp = Math.min(D.mp, b[4]); p.sp = Math.min(D.sp, b[5]); };
 const foeState = f => [f.x, f.z, f.face, f.hp, f.dead ? 1 : 0, G.actors.includes(f) && !f.gone ? 0 : 1].map(v => Math.round(v * 10) / 10);

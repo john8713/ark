@@ -30,7 +30,7 @@ const QUEST = {
   chair: { n: '도망치는 의자', ar: '아카데미아 작업실', who: '베르나르', d: '부르면 오라고 만든 의자가 도망만 다닙니다. 작업실 안에서 붙잡으세요.', g: '의자를 붙잡으세요', c: 3, xp: 240 },
   // 22장 · 2년의 여행
   net: { n: '찢어진 그물', ar: '서쪽 어촌', who: '어부', d: '게 마물이 그물을 모조리 찢어 놓았습니다. 갯바위에 자리 잡은 놈들을 몰아내세요.', g: '게 마물을 잡으세요', c: 3, kill: ['bcrab'], xp: 330, pot: 1 },
-  mine: { n: '불 꺼진 갱도', ar: '산속 광산 마을', who: '광부', d: '쥐 떼가 등불을 갉아 먹어 아무도 갱도에 들어가지 못합니다.', g: '쥐 떼를 쫓아내세요', c: 8, kill: ['bigrat'], xp: 330, pot: 1 },
+  mine: { n: '불 꺼진 갱도', ar: '산속 광산 마을', who: '광부', d: '쥐 떼가 등불을 갉아먹어 아무도 갱도에 들어가지 못합니다.', g: '쥐 떼를 쫓아내세요', c: 8, kill: ['bigrat'], xp: 330, pot: 1 },
   grain: { n: '봄을 위한 씨앗', ar: '무너진 변경 마을', who: '마을 사람', d: '산사태로 창고가 무너졌습니다. 흙더미에서 씨앗 자루를 끌어내세요.', g: '씨앗 자루를 찾으세요', c: 5, xp: 320 },
   // 24장 · 하르덴
   amulet: { n: '아빠가 두고 간 짐', ar: '하르덴', who: '울먹이는 아이', d: '숲으로 간 병사의 짐이 바람에 흩어졌습니다. 아이 대신 모아 주세요.', g: '흩어진 물건을 주우세요', c: 4, xp: 380 },
@@ -72,7 +72,7 @@ const STORY = [
   ['왕도 · 열여덟 살', '젠이 돌아왔다. 검으로 뭘 하고 싶은지 물었는데, 아크는 대답하지 못했다.', '이유를 생각하세요'],
   ['왕국 곳곳 · 열여덟~스무 살', '미라를 찾아가 로엔의 마지막을 말했다. 검을 드는 이유를 찾으러 왕도를 떠난다.', '여행을 하세요'],
   ['왕도 · 스무 살', '한 번의 시험으로 견습기사가 됐다. 레비안에게 직접 이유를 묻고, 용의 힘이 뭔지 알아내고 싶다.', '친구들을 만나세요'],
-  ['로스타인 · 스무 살', '베르나르는 국왕의 숨은 아들, 세리아는 왕녀였다. 견습기사로서 첫 임무를 기다린다.', '첫 임무를 나가세요'],
+  ['로스타인 · 스무 살', '베르나르는 국왕의 숨은 아들, 세리아는 왕녀였다. 견습기사로서 첫 임무를 기다린다.', '첫 임무에 나가세요'],
   ['검은 평야 · 스무 살', '흑마법으로 되살아난 본드래곤에게 세린과 도벨을 잃었다. 용의 힘이 다시 커지고 있다.', '본드래곤에 맞서세요'],
   ['왕도 · 스무 살', '붉은 용이 본드래곤을 없앴다. 용의 힘은 불행을 먹고 자란다고 했다. 기사 가이아스를 만났다.', '왕도로 돌아오세요'],
   ['리엔 마을 · 스무 살', '붉은 용 리온이 숙소에 눌러앉았다. 두 번째 임무의 장소는 아크의 고향이다.', '실종 사건을 조사하세요'],
@@ -97,7 +97,7 @@ function drawQuests(g, m) {
   pager(g, m, p0 / QPG, Math.ceil(L.length / QPG), 28, 202);
   const e = L[m.i], X = 146; let y = 40; const head = s => text(g, textW(s) > 158 ? fit(s, 158, 9) : s, X, textW(s) > 158 ? y + 2 : y, 'y', textW(s) > 158 ? 9 : 11), para = (s, c = 'w', max = 9) => { for (const l of wrap(s, 156).slice(0, max)) { text(g, l, X, y, c); y += 15; } };
   if (e.story) { const st = STORY[H.ch], c = CHAPTERS[H.ch]; head(`${chNo(H.ch)} ${c.name}`); y += 16; text(g, st[0], X, y, 'd', 9); y += 16; para(st[1]); y += 5; text(g, '지금 할 일', X, y, 'g', 9); y += 13; para(G.obj?.s || st[2], 'y', 3); if (L.length === 1) { y = 184; ['느낌표가 떠 있는 사람에게', '말을 걸면 퀘스트를', '받을 수 있습니다.'].forEach((t, i) => text(g, t, X, y + i * 12, 'd', 9)); } return; }
-  if (e.hunt?.nm) { const h = e.hunt; head(h.nm); y += 16; text(g, h.sub, X, y, 'd', 9); y += 16; para(h.d); if (h.g2) { y += 5; text(g, '목표', X, y, 'g', 9); y += 13; const rt = h.c ? `${Math.min(h.n, h.c)}/${h.c}` : ''; text(g, fit(e.s === 2 ? '조합으로 돌아가세요' : h.g2, 150 - textW(rt)), X, y, 'y'); if (rt) text(g, rt, 302, y, e.s === 2 ? 'n' : 'w', 11, 2); y += 20; } if (h.rw) { text(g, '보상', X, y, 'g', 9); y += 13; text(g, fit(h.rw, 158, 9), X, y, 'w', 9); } return; }
+  if (e.hunt?.nm) { const h = e.hunt; head(h.nm); y += 16; text(g, h.sub, X, y, 'd', 9); y += 16; para(h.d); if (h.g2) { y += 5; text(g, '목표', X, y, 'g', 9); y += 13; const rt = h.c ? `${Math.min(h.n, h.c)}/${h.c}` : ''; text(g, fit(e.s === 2 ? h.g3 || '조합으로 돌아가세요' : h.g2, 150 - textW(rt)), X, y, 'y'); if (rt) text(g, rt, 302, y, e.s === 2 ? 'n' : 'w', 11, 2); y += 20; } if (h.rw) { text(g, '보상', X, y, 'g', 9); y += 13; text(g, fit(h.rw, 158, 9), X, y, 'w', 9); } return; }
   if (e.hunt) { const h = e.hunt; text(g, KN[h.k] + ' 사냥', X, y, 'y'); y += 16; text(g, '사냥 의뢰판', X, y, 'd', 9); y += 16; para(`${h.f}에 ${iga(KN[h.k])} 늘어났습니다. 수를 줄여 달라는 의뢰입니다.`); y += 5; text(g, '목표', X, y, 'g', 9); y += 13; text(g, e.s === 2 ? '의뢰판으로 돌아가세요' : '마물을 잡으세요', X, y, 'y'); text(g, `${h.n}/${h.c}`, 302, y, e.s === 2 ? 'n' : 'w', 11, 2); y += 20; text(g, '보상', X, y, 'g', 9); y += 13; text(g, `은화 ${h.g} · 경험치 ${h.x}`, X, y, 'w'); return; }
   const q = QUEST[e.id], st = H.q[e.id]; head(q.n); y += 16; text(g, fit(`${q.ar} · ${q.who}`, 158, 9), X, y, 'd', 9); y += 16; para(q.d, 'w', 6); y += 5; text(g, '목표', X, y, 'g', 9); y += 13; { const cn = q.c > 1 && e.s !== 2, t = e.s === 2 ? q.who + '에게 알리세요' : q.g; text(g, fit(t, cn ? 118 : 158), X, y, e.s >= 3 ? 'd' : 'y'); } if (q.c > 1 && e.s !== 2) text(g, `${st.n}/${q.c}`, 302, y, st.n >= q.c ? 'n' : 'w', 11, 2); y += 20;
   text(g, '보상', X, y, 'g', 9); y += 13; text(g, `경험치 ${q.xp}` + (q.pot ? ` · 회복약 ${q.pot}` : ''), X, y, 'w'); text(g, ['', '진행 중', '보고할 차례', '완료', '기한이 지났습니다'][e.s], 302, 218, e.s === 3 ? 'n' : e.s === 4 ? 'd' : 'y', 9, 2);
@@ -118,7 +118,7 @@ async function roam0(o, lv) {
     if (m.name && !seen[cur]) { seen[cur] = 1; toast(m.name, 'w'); }
     if (m.foes && !clr) { G.rs.clr = false; await fight({ lv: L, foes: m.foes(), goal: m.goal, at: [sp[0], sp[1]], bgm: 'battle', maxAtk: m.maxAtk || 2, setup: m.setup, hint: m.fhint }); AU.play(m.music || 'city'); if (m.cleared) await m.cleared(); G.rs.clr = true; if (m.then) { from = cur; cur = m.then; continue; } }
     let go = null; const T = {}, N = m.npc || {}; const leave = async (st, a) => {
-      if (st.need && !st.need()) return talk(st.wait || []); if (azNeed(nextScene())) { AU.ui('no'); toast('장비창에서 바꿔 낄 수 있습니다', 'n'); return talk(['다음 이야기에서는 아주르가 꼭 필요하다.\n아주르를 착용하고 다시 오자.']); } const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
+      if (st.need && !st.need()) return talk(st.wait || []); if (azNeed(nextScene())) { AU.ui('no'); toast('장비창에서 바꿔 착용할 수 있습니다', 'n'); return talk(['다음 이야기에서는 아주르가 꼭 필요합니다.\n아주르를 착용하고 다시 와 주세요.']); } const act_ = Object.keys(QUEST).filter(k => qs(k) === 1 || qs(k) === 2), late = act_.filter(k => (o.quests || []).includes(k));
       if (late.length) { const c = await chooseOne(`아직 끝내지 않은 퀘스트가 ${late.length}개 있습니다.\n지금 넘어가면 다시 할 수 없습니다. 이야기를 진행할까요?`, ['이야기를 진행한다', '조금 더 둘러본다']); if (c) return; } else if (st.ask) { const c = await chooseOne(st.ask, ['네', '조금 더 둘러본다']); if (c) return; }
       if (st.talk) await talk(st.talk); go = '*'; G.exDone = true;
     };
