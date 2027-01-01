@@ -128,6 +128,7 @@ function drawUI(dt) {
   g.restore();
 }
 function drawTouch() {
+  if ((FGM || ASKT) && !MENU.on) return;
   if (!view.touch || view.keys) return; const g = U, show = G.controls && !MENU.on; const d = inp.tdown || {}; const p = G.player;
   if (G.scene && !MENU.on && G.mode === 'game') for (const n of ['menu', 'quest']) { const M = TB.find(b => b.n === n), im = IMG[`ui/btn_${n}.png`]; if (n === 'quest' && G.timer != null) continue; if (im) g.drawImage(im, d[n] ? 28 : 0, 0, 28, 28, M.x, M.y, 28, 28); if (n === 'quest' && questReady()) icon(g, 'q_done', M.x + 14, M.y + 14); }
   if (!show) return; g.globalAlpha = padAlpha(); spr(g, 'ui/dpad.png', view.pad.x, view.pad.y); for (const [k, n] of [['up', 'u'], ['down', 'd'], ['left', 'l'], ['right', 'r']]) if (d[k]) spr(g, `ui/dpad_${n}.png`, view.pad.x, view.pad.y);

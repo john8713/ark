@@ -140,9 +140,10 @@ function ptrUpdate() {
   for (const a of ['left', 'right', 'up', 'down', 'atk', 'heavy', 'dodge', 'guard', 'jump', 'skill', 'sk2', 'sk3', 'item', 'menu', 'quest']) { if (want[a] && !inp.tdown?.[a]) press(a); if (!want[a] && inp.tdown?.[a]) release(a); } inp.tdown = want;
 }
 // 창이 떠 있는 동안에는 화면 전체가 창의 것이다. 뒤에 있는 방향 패드와 버튼은 눌리지 않는다
-const modal = () => MENU.on || G.choice || G.dmenu || G.mode === 'title';
+let FGM = null, KBD = null, ASKT = null;
+const modal = () => MENU.on || G.choice || G.dmenu || G.mode === 'title' || FGM || ASKT;
 function uiMove(p) { if (!p.drag && Math.hypot(p.x - p.x0, p.y - p.y0) > 11) p.drag = 1; }
-function uiUp(p, ok) { if (inp.ui === p) inp.ui = null; if (!ok || !modal()) return; if (!p.drag) inp.taps.push([p.x0 - view.gx, p.y0 - view.gy]); else if (!p.used && !p.slide) { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) inp.swipe = Math.abs(dy) > Math.abs(dx) ? [0, dy < 0 ? 1 : -1] : [dx < 0 ? 1 : -1, 0]; } }
+function uiUp(p, ok) { if (inp.ui === p) inp.ui = null; if (!ok || p.dn || !modal()) return; if (!p.drag) inp.taps.push([p.x0 - view.gx, p.y0 - view.gy]); else if (!p.used && !p.slide) { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) inp.swipe = Math.abs(dy) > Math.abs(dx) ? [0, dy < 0 ? 1 : -1] : [dx < 0 ? 1 : -1, 0]; } }
 // 화면을 그릴 때 누를 수 있는 자리를 함께 적어 둔다. 보이는 모양과 눌리는 자리가 항상 같다
 let ZN = []; const hot = (x, y, w, h, f, drag) => { ZN.push({ x, y, w, h, f, drag }); const u = inp.ui; if (!u || u.drag) return false; const X = u.x - view.gx, Y = u.y - view.gy; return X >= x && X < x + w && Y >= y && Y < y + h; };
 function zoneAt(x, y) { let b = null, bd = 6; for (let i = ZN.length - 1; i >= 0; i--) { const z = ZN[i], d = Math.max(z.x - x, x - z.x - z.w, z.y - y, y - z.y - z.h, 0); if (d === 0) return z; if (d < bd) { bd = d; b = z; } } return b; }
@@ -150,7 +151,7 @@ function btn(g, s, x, y, w, h, f, o = {}) { const p = !o.dis && hot(x, y, w, h, 
 function pd(e) {
   e.preventDefault(); wake(); if (e.pointerType === 'touch') { if (!view.touch) { view.touch = true; resize(); } view.keys = 0; }
   const [x, y] = toArt(e.clientX, e.clientY); const p = { x, y, role: null };
-  if (modal()) { Object.assign(p, { ui: 1, x0: x, y0: y, drag: 0 }); inp.ptr.set(e.pointerId, p); if (!inp.ui) inp.ui = p; ptrUpdate(); return; }
+  if (modal()) { Object.assign(p, { ui: 1, x0: x, y0: y, drag: 0 }); inp.ptr.set(e.pointerId, p); if (!MENU.on && FGM) { p.dn = 1; fgDown(x - view.gx, y - view.gy, p); } else if (!MENU.on && KBD && kbDown(x - view.gx, y - view.gy)) p.dn = 1; else if (!inp.ui) inp.ui = p; ptrUpdate(); return; }
   if (view.touch && G.controls && !view.keys) {
     let bd = 1e9; for (const b of TB) { const d = Math.hypot(x - b.x - b.z / 2, y - b.y - b.z / 2) - b.z / 2; if (d < 4 && d < bd) { bd = d; p.role = b.n; } }
     if (!p.role && (opt.pad?.pad ? Math.hypot(x - view.pad.x - 48, y - view.pad.y - 48) < 84 : x < view.pad.x + 124 && y > view.pad.y - 34)) p.role = 'pad';

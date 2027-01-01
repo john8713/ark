@@ -94,18 +94,19 @@ const cleared = () => SAVES.some(k => slotInfo(k)?.done >= MAINN || slotInfo(k)?
 // ── 스핀오프: 칸을 고르고, 타고난 능력을 정한 뒤 시작한다
 // ── 이름 정하기: 보이지 않는 입력칸을 이름표 그림 위에 겹쳐 두고, 글자는 그림 글꼴로 그린다
 let NMI = null; const nmClean = s => [...s.normalize('NFC')].filter(c => /[가-힣A-Za-z0-9]/.test(c) && FM[11].m.has(c)).slice(0, 6).join('');
-function nameOn() {
-  TT.nm = ''; TT.ri = 0; TT.act = 0; if (!NMI) { const e = NMI = document.createElement('input'); Object.assign(e, { type: 'text', maxLength: 8, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); e.setAttribute('autocapitalize', 'off'); e.setAttribute('aria-label', '이름'); e.style.cssText = 'position:fixed;z-index:9;opacity:.01;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none;touch-action:auto;-webkit-user-select:text;user-select:text;transform-origin:0 0';
+function nameOn(max = 6, sp = 0) {
+  TT.nm = ''; TT.ri = 0; TT.act = 0; if (view.touch) { KBD = kbNew(max, sp); return; } if (!NMI) { const e = NMI = document.createElement('input'); Object.assign(e, { type: 'text', maxLength: 8, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); e.setAttribute('autocapitalize', 'off'); e.setAttribute('aria-label', '이름'); e.style.cssText = 'position:fixed;z-index:9;opacity:.01;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none;touch-action:auto;-webkit-user-select:text;user-select:text;transform-origin:0 0';
     for (const n of ['keydown', 'keyup']) e.addEventListener(n, v => { v.stopPropagation(); if (n === 'keydown' && !v.isComposing) { if (v.key === 'Enter') { e.blur(); TT.act = 1; } if (v.key === 'Escape') TT.act = 2; } }); e.addEventListener('input', () => { TT.nm = e.value; }); e.addEventListener('blur', () => scrollTo(0, 0)); }
   NMI.value = ''; document.body.appendChild(NMI); namePos(); NMI.focus();
 }
-function nameOff() { TT.nm = null; if (NMI) { NMI.blur(); NMI.remove(); } }
-function namePos() { const q = view.k / view.dpr, x = (view.gx + 80) * q, y = (view.gy + 70) * q, s = NMI.style; s.width = 160 * q + 'px'; s.height = 30 * q + 'px'; if (view.rot) { s.left = innerWidth - y + 'px'; s.top = x + 'px'; s.transform = 'rotate(90deg)'; } else { s.left = x + 'px'; s.top = y + 'px'; s.transform = 'none'; } }
+function nameOff() { TT.nm = null; KBD = null; if (NMI) { NMI.blur(); NMI.remove(); } }
+function namePos() { if (KBD) return; const q = view.k / view.dpr, x = (view.gx + 80) * q, y = (view.gy + 70) * q, s = NMI.style; s.width = 160 * q + 'px'; s.height = 30 * q + 'px'; if (view.rot) { s.left = innerWidth - y + 'px'; s.top = x + 'px'; s.transform = 'rotate(90deg)'; } else { s.left = x + 'px'; s.top = y + 'px'; s.transform = 'none'; } }
 function nameTick() {
-  tapZones(); namePos(); if (!view.touch && document.hasFocus() && document.activeElement !== NMI) NMI.focus(); if (hit('left') || hit('right')) { TT.ri ^= 1; AU.ui('move'); } let g = TT.act; TT.act = 0; if (hit('atk') || hit('ok')) g = TT.ri + 1; if (hit('menu') || hit('dodge')) g = 2;
+  tapZones(); namePos(); if (!view.touch && document.hasFocus() && document.activeElement !== NMI) NMI.focus(); if (hit('left') || hit('right')) { TT.ri ^= 1; AU.ui('move'); } let g = TT.act; TT.act = 0; if (hit('ok') || !KBD && hit('atk')) g = TT.ri + 1; if (hit('menu') || !KBD && hit('dodge')) g = 2;
   if (g === 1) { TT.nm = nmClean(TT.nm); AU.ui('level'); spinStart(TT.si); } else if (g === 2) { nameOff(); AU.ui('no'); }
 }
 function drawName(g) {
+  if (KBD) { ZN = []; g.fillStyle = '#120e1c'; g.fillRect(0, 0, VW, VH); drawKbd(g, '이름을 정하세요', '테오'); btn(g, '뒤로', 6, 26, 32, 24, () => { TT.act = 2; }); return; }
   const s = nmClean(TT.nm), on = document.activeElement === NMI; nine(g, 'win', 40, 36, 240, 98); text(g, '이름을 정하세요', 160, 46, 'g', 11, 1); nine(g, on ? 'slot_on' : 'slot', 80, 70, 160, 30); text(g, s || '테오', 160, 77, s ? 'w' : 'd', 11, 1); if (on && (TT.t / 450 | 0) % 2) { g.fillStyle = '#f8dc74'; g.fillRect(162 + (textW(s || '') >> 1), 77, 1, 14); } text(g, on ? '한글이나 영어로 여섯 글자까지' : '이름 칸을 누르면 바꿀 수 있습니다', 160, 108, 'd', 9, 1);
   btn(g, '이 이름으로 시작한다', 60, 144, 136, 28, () => { TT.act = 1; }, { on: TT.ri === 0 }); btn(g, '뒤로', 202, 144, 58, 28, () => { TT.act = 2; }, { on: TT.ri === 1 });
 }
